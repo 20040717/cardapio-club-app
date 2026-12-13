@@ -1,0 +1,39 @@
+# Testa o programa do Cardápio Club num Windows de verdade. Só roda quando o dono manda (aba Actions).
+name: Teste no Windows
+on:
+  workflow_dispatch:
+    inputs:
+      versao: { description: "versão a testar (a tag é teste-<versão>)", required: true, default: "1.1.0" }
+      etapas: { description: "lista JSON: instalar, subir, noar", required: true, default: '["instalar","subir"]' }
+permissions: { contents: read }
+jobs:
+  windows:
+    name: ${{ matrix.etapa }} · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        etapa: ${{ fromJSON(inputs.etapas) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: { VERSAO_CANDIDATA: "${{ inputs.versao }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Baixar instaladores
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force baixado\publico, baixado\candidato | Out-Null
+          $R = 'https://github.com/20040717/cardapio-club-app/releases/download'
+          curl.exe -fsSL -o baixado\publico\CardapioClub-Setup.exe "$R/v1.0.2/CardapioClub-Setup.exe"
+          $origem = if ('${{ matrix.etapa }}' -eq 'noar') { "$R/v$env:VERSAO_CANDIDATA" } else { "$R/teste-$env:VERSAO_CANDIDATA" }
+          curl.exe -fsSL -o baixado\candidato\CardapioClub-Setup.exe "$origem/CardapioClub-Setup.exe"
+          curl.exe -fsSL -o baixado\candidato\latest.yml "$origem/latest.yml"
+          Get-ChildItem -Recurse baixado | Format-Table FullName, Length
+      - name: Testar
+        shell: pwsh
+        run: pwsh testes/windows.ps1 -Etapa ${{ matrix.etapa }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "fotos-${{ matrix.os }}-${{ matrix.etapa }}", path: fotos }
