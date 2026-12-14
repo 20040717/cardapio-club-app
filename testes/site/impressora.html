@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- =========================================================
+       impressora.html — PDV do Premium: ESTAÇÃO DE IMPRESSÃO (08/12/2026, pedido do dono)
+       impressora.html?c=CÓDIGO (link/QR em admin › PDV › Impressoras › "Conectar aparelho"). Fica aberta no aparelho
+       AO LADO da impressora: busca a fila desta impressora e imprime um pedido por vez, na ordem de chegada.
+       - Celular/tablet Android + impressora térmica Bluetooth (BLE): imprime sozinho (Web Bluetooth, ESC/POS).
+       - Computador + qualquer impressora: imprime pela impressão do navegador; com o atalho (Chrome --kiosk-printing)
+         sai sem perguntar.
+       js/impressora.js · css/impressora.css · banco: supabase/atualizacoes/2026-12_pdv.sql
+       ========================================================= -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="google" content="notranslate">
+  <title>Impressora · Cardápio Club</title>
+  <link rel="icon" href="img/marca/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/impressora.css?v=20261737">
+  <style id="im-pagina"></style>
+  <script src="js/vigia-erros.js?v=20261743"></script>
+</head>
+<body>
+  <main class="im" id="im">
+    <header class="im-cab">
+      <span class="im-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 17v4h10v-4"/></svg></span>
+      <div><h1 id="im-nome">Impressora</h1><p id="im-loja"></p></div>
+    </header>
+
+    <section class="im-status" id="im-status" data-estado="carregando">
+      <span class="im-luz" aria-hidden="true"></span>
+      <div><strong id="im-st-t">Carregando…</strong><small id="im-st-p"></small></div>
+      <span class="im-fila" id="im-fila" hidden></span>
+    </section>
+
+    <section class="im-card" id="im-modo" hidden>
+      <h2>Como esta impressora está ligada?</h2>
+      <div class="im-modos">
+        <button type="button" data-modo="bluetooth"><b>Bluetooth</b><small>Celular ou tablet Android + impressora térmica</small></button>
+        <button type="button" data-modo="computador"><b>Computador</b><small>Qualquer impressora ligada ao computador</small></button>
+      </div>
+    </section>
+
+    <section class="im-card" id="im-bt" hidden>
+      <h2>Bluetooth</h2>
+      <p class="im-sub" id="im-bt-info">Ligue a impressora e toque em conectar.</p>
+      <div class="im-linha">
+        <button type="button" class="im-btn" id="im-bt-con">Conectar impressora</button>
+        <button type="button" class="im-btn ghost" id="im-bt-teste" hidden>Imprimir teste</button>
+      </div>
+      <p class="im-nota" id="im-bt-sem" hidden>Este navegador não fala com Bluetooth. Use o <b>Chrome</b> num celular ou tablet <b>Android</b> (no iPhone não funciona), ou escolha "Computador".</p>
+    </section>
+
+    <section class="im-card" id="im-pc" hidden>
+      <h2>Computador</h2>
+      <div id="im-pc-app" hidden>
+        <p class="im-sub"><b>🖥️ App do Cardápio Club:</b> imprime direto, sem perguntar.</p>
+        <label class="im-sel"><span>Impressora</span><select id="im-pc-imp"><option value="">Padrão do computador</option></select></label>
+      </div>
+      <div id="im-pc-nav">
+        <p class="im-sub">No navegador, cada pedido abre a janela de impressão. Para sair <b>sem perguntar</b>, instale o app do Cardápio Club: abre sozinho ao ligar o computador e se atualiza sozinho.</p>
+        <div class="im-linha">
+          <a class="im-btn" id="im-pc-instalar" href="#" download>Instalar app (Windows)</a>
+          <button type="button" class="im-btn ghost" id="im-pc-abrir">Já instalei: abrir no app</button>
+        </div>
+        <details class="im-mais"><summary>Sem instalar o app</summary>
+          <ol class="im-passos">
+            <li>Deixe a impressora como <b>padrão</b> do computador.</li>
+            <li><button type="button" class="im-btn ghost" id="im-pc-atalho">Baixar atalho (Windows)</button> e abra com dois cliques, uma vez.</li>
+          </ol>
+          <p>Mac/Linux: abra o Chrome com <code id="im-pc-cmd"></code></p></details>
+      </div>
+      <div class="im-linha"><button type="button" class="im-btn ghost" id="im-pc-teste">Imprimir teste</button></div>
+    </section>
+
+    <section class="im-card" id="im-ult" hidden>
+      <h2>Últimos impressos</h2>
+      <ul class="im-lista" id="im-lista"></ul>
+    </section>
+
+    <button type="button" class="im-trocar" id="im-trocar" hidden>Trocar o jeito de imprimir</button>
+  </main>
+
+  <!-- o que vai para o papel (modo computador) -->
+  <div id="cupom" class="cupom" aria-hidden="true"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/vendor/supabase-2.119.2-es2019.js"></script>
+  <script src="js/store.js?v=20261614"></script>
+  <script src="js/api.js?v=20261742" data-publico></script>
+  <script src="js/atalho-windows.js?v=20261746"></script>
+  <script src="js/app-android.js?v=20261753"></script>
+  <script src="js/vendor/qrcode-1.0.0.js"></script>
+  <script src="js/qr-nitido.js?v=20261747"></script><!-- QR do entregador no pedido online -->
+  <script src="js/impressora.js?v=20261753"></script>
+</body>
+</html>
