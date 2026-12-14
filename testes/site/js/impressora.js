@@ -273,13 +273,13 @@
 
   /* ---------------- COMPUTADOR (impressão do navegador) ---------------- */
   function cupomHtml(L) {
-    return L.map(l => l.hr ? '<hr>' : l.qr ? `<p class="c"><img src="${l.qr.toDataURL('image/png')}" alt="" style="width:${l.qr.width / 8}mm;height:${l.qr.width / 8}mm;image-rendering:pixelated"></p>` : `<p class="${[l.c ? 'c' : '', l.b ? 'b' : '', l.g ? 'g' : ''].join(' ')}">${l.e != null ? `<span>${esc(l.e)}</span><span>${esc(l.d || '')}</span>` : esc(l.t)}</p>`).join('');
+    return L.map(l => l.hr ? '<hr>' : l.qr ? `<p class="c"><img src="${l.qr.toDataURL('image/png')}" alt="" style="width:${l.qr.width / 8}mm;height:${l.qr.width / 8}mm;image-rendering:pixelated"></p>` : `<p class="${[l.c ? 'c' : '', l.b ? 'b' : '', l.g ? 'g' : '', l.e != null ? 'v' : ''].join(' ')}">${l.e != null ? `<span>${esc(l.e)}</span><span>${esc(l.d || '')}</span>` : esc(l.t)}</p>`).join('');
   }
   /* APP do Windows (_nao-publicar/app-windows): o cupom vai inteiro para o app e sai direto, na impressora escolhida */
   const K_APPIMP = 'cc_estacao_appimp_' + codigo;
   const cupomDoc = L => `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${info.largura}mm auto;margin:2mm}
     body{margin:0;width:${info.largura - 4}mm;font:12px/1.3 ${noCel ? 'monospace' : '"Courier New",ui-monospace,monospace'};color:#000}p{margin:0;white-space:pre-wrap;word-break:break-word}
-    p:has(span){display:flex;justify-content:space-between;gap:6px}.c{text-align:center}.b{font-weight:700}.g{font-size:18px;font-weight:700;margin:2px 0}
+    .v{display:flex;justify-content:space-between}.v span+span{margin-left:6px;white-space:nowrap}.c{text-align:center}.b{font-weight:700}.g{font-size:18px;font-weight:700;margin:2px 0}
     hr{border:0;border-top:1px dashed #000;margin:4px 0}</style></head><body>${cupomHtml(L)}</body></html>`;
   async function imprimirPc(L) {
     if (window.CardapioApp) {
