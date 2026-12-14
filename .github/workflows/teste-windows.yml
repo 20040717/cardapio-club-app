@@ -3,8 +3,8 @@ name: Teste no Windows
 on:
   workflow_dispatch:
     inputs:
-      versao: { description: "versão a testar (a tag é teste-<versão>)", required: true, default: "1.1.0" }
-      etapas: { description: "lista JSON: instalar, subir, noar", required: true, default: '["instalar","subir"]' }
+      versao: { description: "versão a testar (a tag é teste-<versão>)", required: true, default: "1.1.1" }
+      etapas: { description: "lista JSON: instalar, subir, aberto, noar", required: true, default: '["instalar","subir","aberto"]' }
 permissions: { contents: read }
 jobs:
   windows:
@@ -30,6 +30,11 @@ jobs:
           $origem = if ('${{ matrix.etapa }}' -eq 'noar') { "$R/v$env:VERSAO_CANDIDATA" } else { "$R/teste-$env:VERSAO_CANDIDATA" }
           curl.exe -fsSL -o baixado\candidato\CardapioClub-Setup.exe "$origem/CardapioClub-Setup.exe"
           curl.exe -fsSL -o baixado\candidato\latest.yml "$origem/latest.yml"
+          if ('${{ matrix.etapa }}' -eq 'aberto') {
+            New-Item -ItemType Directory -Force baixado\futura | Out-Null
+            curl.exe -fsSL -o baixado\futura\CardapioClub-Setup.exe "$origem/Futura-Setup.exe"
+            curl.exe -fsSL -o baixado\futura\latest.yml "$origem/futura.yml"
+          }
           Get-ChildItem -Recurse baixado | Format-Table FullName, Length
       - name: Testar
         shell: pwsh
