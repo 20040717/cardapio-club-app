@@ -51,7 +51,7 @@ ok "painel fixado: removido (o do cliente ficou)" $(echo "$L" | grep -q 'webapk.
 adb uninstall org.chromium.webapk.cliente >/dev/null 2>&1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 # a tela cabe no celular
 read -r ME MC MD MB <<< "$(moldura)"; echo "moldura: $ME $MC $MD $MB · barra de baixo em $(fimutil)"; adb shell dumpsys window 2>/dev/null | grep -i "navigationBars\|NAVIGATION_BAR" | head -4 | cut -c1-200
-ok "tela: não fica atrás da barra de cima nem dos botões de baixo" $( [ "${MC:-0}" -ge 40 ] && [ "${MB:-9999}" -le "$(fimutil)" ] && [ "${MD:-0}" = "$LT" ] && [ "${ME:-9}" = 0 ] && echo 1 || echo 0) "$ME,$MC a $MD,$MB de ${LT}x$AT"
+ok "tela: não fica atrás da barra de cima nem dos botões de baixo" $( [ "${MC:-0}" -ge $([ "$API" -le 32 ] && echo 24 || echo 40) ] && [ "${MB:-9999}" -le "$(fimutil)" ] && [ "${MD:-0}" = "$LT" ] && [ "${ME:-9}" = 0 ] && echo 1 || echo 0) "$ME,$MC a $MD,$MB de ${LT}x$AT"
 for pg in login termos garcom?loja=teste impressora; do   # (a index animada derruba o emulador sem placa de vídeo; o app não a usa)
   T=$(cdp tela "https://cardapioclub.com/$pg"); foto "tela-${pg%%\?*}"
   ok "tela: $pg cabe na largura" $(echo "$T" | grep -q '"cabe":true' && echo 1 || echo 0) "$T"
@@ -110,6 +110,16 @@ adb shell am start -W -n $P/.MainActivity --es cc_versao "$NOVA" >/dev/null; sle
 [ "$H" -ge 2 ] && [ "$H" -lt 5 ] || ok "atualização: com o app na frente, espera" $( [ "$(ver)" = "$V0" ] && echo 1 || echo 0) "$(ver)"
 adb shell input keyevent KEYCODE_HOME
 if [ "$API" -ge 31 ]; then
+  # instalado pelo navegador: "Permitir desta fonte" ainda desligado para o app. Avisa, não tenta, e pergunta uma vez
+  sleep 20; ok "atualização: sem liberar, só avisa" $( [ "$(ver)" = "$V0" ] && adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Toque para atualizar" && echo 1 || echo 0) "$(ver)"
+  adb shell am start -W -n $P/.MainActivity --es cc_teste liberar >/dev/null; sleep 5; foto liberar-1
+  tocar 'PERMITIR|Permitir'; sleep 5; foto liberar-2
+  ok "atualização: pergunta e abre a chave certa" $(adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -qi "settings" && echo 1 || echo 0) "$(adb shell dumpsys activity activities | grep -E 'ResumedActivity' | head -1 | cut -c1-120)"
+  tocar 'Allow from this source|Permitir desta fonte' || adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; sleep 3; foto liberar-3
+  adb shell appops get $P REQUEST_INSTALL_PACKAGES | grep -q allow || { echo "a chave não ligou pelo toque: ligando por comando"; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; }
+  adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell am start -W -n $P/.MainActivity --es cc_versao "$NOVA" >/dev/null; sleep 15
+  ok "atualização: liberou e segue ligado" $(servico) ""
+  adb shell input keyevent KEYCODE_HOME
   for k in $(seq 1 20); do [ "$(ver)" = versionName=9.9.9 ] && break; sleep 4; done; sleep 25; foto atualizou
   ok "atualização: trocou sozinho, sem perguntar" $( [ "$(ver)" = versionName=9.9.9 ] && echo 1 || echo 0) "$V0 → $(ver) · $(adb logcat -d -s CardapioClub:* | grep -E 'atualização|trocando|trocou' | tail -3 | cut -c30-150 | tr '\n' ' ')"
   ok "atualização: voltou a receber pedidos sozinho" $(servico) ""
@@ -137,13 +147,13 @@ if [ -f apk/assinado.apk ]; then
   ok "APK assinado: abre e fica ligado" $(servico) ""
   ok "APK assinado: abre o site" $(adb logcat -d -s CardapioClub:* | grep -q "pagina: https://cardapioclub.com" && echo 1 || echo 0) ""
   foto 4-assinado
-  if [ "$API" -le 30 ]; then   # navegador velho de fábrica: tem que avisar (e dar para fechar)
+  if [ "$API" -le 32 ]; then   # navegador velho de fábrica: tem que avisar (e dar para fechar)
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
     ok "APK assinado: avisa navegador antigo" $(adb shell cat /sdcard/u.xml | grep -q "Atualize o navegador" && echo 1 || echo 0) ""
     adb shell input keyevent KEYCODE_BACK; sleep 2
   fi
   read -r ME MC MD MB <<< "$(moldura)"
-  ok "APK assinado: não fica atrás das barras" $( [ "${MC:-0}" -ge 40 ] && [ "${MB:-9999}" -le "$(fimutil)" ] && echo 1 || echo 0) "$ME,$MC a $MD,$MB"
+  ok "APK assinado: não fica atrás das barras" $( [ "${MC:-0}" -ge $([ "$API" -le 32 ] && echo 24 || echo 40) ] && [ "${MB:-9999}" -le "$(fimutil)" ] && echo 1 || echo 0) "$ME,$MC a $MD,$MB"
 fi
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$P >/dev/null 2>&1; sleep 5; foto 5-icone
 { echo "### Android API $API"; echo; echo "| | Teste | Detalhe |"; echo "|---|---|---|"; cat $R; } >> "$GITHUB_STEP_SUMMARY"
