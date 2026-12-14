@@ -19,7 +19,9 @@ async function falar(qual, seg = 40) {
   /* arquivos do site que ainda não foram publicados */
   const trocar = async () => { ouve.push(async d => { if (d.method !== 'Fetch.requestPaused') return; const u = new URL(d.params.request.url), f = AQUI + 'site' + u.pathname + (/\.\w+$/.test(u.pathname) ? '' : '.html');
       if (existsSync(f)) env('Fetch.fulfillRequest', { requestId: d.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: /\.js$/.test(f) ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8' }], body: readFileSync(f).toString('base64') }); else env('Fetch.continueRequest', { requestId: d.params.requestId }); });
-    await env('Fetch.enable', { patterns: [{ urlPattern: 'https://cardapioclub.com/*' }] }); await env('Network.enable'); await env('Network.setCacheDisabled', { cacheDisabled: true }); };
+    const fe = await env('Fetch.enable', { patterns: [{ urlPattern: 'https://cardapioclub.com/*' }] });
+    if (fe.error) { console.log('navegador antigo: ponte nova posta antes da página'); await env('Page.enable'); await env('Page.addScriptToEvaluateOnNewDocument', { source: `(function r(){if(!document.documentElement)return setTimeout(r,0);${readFileSync(AQUI + 'site/js/app-android.js', 'utf8')}\n})()` }); }
+    await env('Network.enable'); await env('Network.setCacheDisabled', { cacheDisabled: true }); };
   return { env, e, trocar, ir: async u => { await env('Page.navigate', { url: u }); await dorme(7000); }, fim: () => ws.close() };
 }
 const caixa = im => { let e = im.w, d = 0, n = 0; im.linhas.forEach(l => l.forEach((v, x) => { if (v) { n++; if (x < e) e = x; if (x > d) d = x; } })); return { e, d, n, pct: n / (im.w * im.h) }; };
@@ -31,7 +33,8 @@ await w.trocar(); await w.ir('https://cardapioclub.com/login');
 /* login não carrega a ponte: põe o arquivo do site nesta página */
 await w.e(readFileSync(AQUI + 'site/js/app-android.js', 'utf8') + ';1');
 ok('impressora: ponte nova no app', await w.e('typeof CardapioAndroid.impPedir==="function"&&typeof CardapioApp.procurar==="function"'));
-const r = await w.e('CardapioApp.procurar(true)'); ok('impressora: acha sozinha a da rede', r && r.impressoras.some(x => x.nome === IMP && x.estado === 'ok' && x.ligacao === 'rede'), r);
+const r = await w.e('CardapioApp.procurar(true)'); const mesma = /inet 10\.0\.2\./.test(sh('ip', 'addr')); console.log('celular na rede da impressora:', mesma, sh('ip', 'addr').match(/inet [\d.]+/g));
+if (!mesma) ok('impressora: outra rede = procura e não acha nada, sem travar', r && Array.isArray(r.impressoras), r); else ok('impressora: acha sozinha a da rede', r && r.impressoras.some(x => x.nome === IMP && x.estado === 'ok' && x.ligacao === 'rede'), r);
 ok('impressora: diz como está o Bluetooth', /^(nao|permissao|desligado|ok)$/.test(r && r.bluetooth), r); console.log('bluetooth:', r && r.bluetooth);
 const manda = (mm, n, m) => w.e(`CardapioApp.imprimir(${JSON.stringify(cupom(mm, n, m))},{impressora:'${IMP}'})`);
 for (const [mm, pontos] of [[80, 576], [58, 384]]) {
@@ -40,6 +43,9 @@ for (const [mm, pontos] of [[80, 576], [58, 384]]) {
   const p = imp.papeis.at(-1); if (!p) continue; const im = imagem(p), c = caixa(im); writeFileSync(`${D}/papel-${API}-${mm}.pbm`, pbm(im));
   ok(`impressora: ${mm} mm usa a largura certa, sem cortar`, im.w === pontos && c.e <= 4 && c.d >= pontos - 14 && c.d < pontos && im.h > pontos * .6 && im.h < pontos * 3 && c.pct > .03 && c.pct < .4, { w: im.w, h: im.h, ...c });
 }
+/* a comanda de verdade do painel (feita pelo js/pedidos.js; comanda.py), nos dois papéis */
+for (const mm of [80, 58]) { const f = AQUI + `site/comanda-${mm}.html`; if (!existsSync(f)) continue; const n = imp.papeis.length, x = await w.e(`CardapioApp.imprimir(${JSON.stringify(readFileSync(f, 'utf8'))},{impressora:'${IMP}'})`), im = imp.papeis.length > n ? imagem(imp.papeis.at(-1)) : null;
+  if (im) writeFileSync(`${D}/papel-${API}-comanda${mm}.pbm`, pbm(im)); ok(`impressora: comanda do painel em ${mm} mm`, x && x.ok && im && im.w === (mm === 80 ? 576 : 384) && im.h > 500 && caixa(im).pct > .03, [x, im && im.h]); }
 for (const [e, t] of [['papel', 'sem papel'], ['tampa', 'tampa aberta']]) { imp.estado = e; const n = imp.papeis.length, x = await manda(80, 1); ok(`impressora: ${t} = não manda e avisa`, x && !x.ok && x.motivo === e && !x.duvida && imp.papeis.length === n, x); }
 imp.estado = 'ok'; await imp.desligar(); let x = await manda(80, 2); ok('impressora: desligada = espera, sem dúvida', x && !x.ok && x.motivo === 'desligada' && !x.duvida, x);
 ok('impressora: estado "desligada"', (await w.e(`CardapioApp.estado(['${IMP}'])`))[0].estado === 'desligada'); await imp.religar();
