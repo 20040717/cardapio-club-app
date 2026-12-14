@@ -103,6 +103,21 @@ E3=$(cdp estado); ok "celular reiniciou: página aberta sem abrir a tela" $(echo
 adb shell am force-stop $P; sleep 2
 ok "parado à força: desligou" $( [ "$(servico)" = 0 ] && echo 1 || echo 0) ""
 adb shell am start -n $P/.MainActivity > /dev/null; sleep 6; foto 3-reabriu
+# ATUALIZAÇÃO SOZINHA (14/12/2026): o app de teste acha a versão 9.9.9 no projeto de testes e troca a si mesmo, sem ninguém tocar
+ver() { adb shell dumpsys package $P | grep -o 'versionName=[0-9.]*' | head -1; }
+NOVA=https://github.com/20040717/cardapio-club-app/releases/download/teste-android-$VERSAO/novidade.json; V0=$(ver)
+adb shell am start -W -n $P/.MainActivity --es cc_versao "$NOVA" >/dev/null; sleep 30; H=$(adb shell date +%H | tr -d '\r')
+[ "$H" -ge 2 ] && [ "$H" -lt 5 ] || ok "atualização: com o app na frente, espera" $( [ "$(ver)" = "$V0" ] && echo 1 || echo 0) "$(ver)"
+adb shell input keyevent KEYCODE_HOME
+if [ "$API" -ge 31 ]; then
+  for k in $(seq 1 20); do [ "$(ver)" = versionName=9.9.9 ] && break; sleep 4; done; sleep 25; foto atualizou
+  ok "atualização: trocou sozinho, sem perguntar" $( [ "$(ver)" = versionName=9.9.9 ] && echo 1 || echo 0) "$V0 → $(ver) · $(adb logcat -d -s CardapioClub:* | grep -E 'atualização|trocando|trocou' | tail -3 | cut -c30-150 | tr '\n' ' ')"
+  ok "atualização: voltou a receber pedidos sozinho" $(servico) ""
+  E5=$(cdp estado); ok "atualização: a página abriu sem ninguém tocar" $(echo "$E5" | grep -q '"ponte":"object"' && echo 1 || echo 0) "$(echo "$E5" | grep -o '"versao":"[^"]*"')"
+else
+  sleep 20; ok "atualização: Android antigo avisa (a troca pede um toque)" $(adb shell dumpsys notification --noredact 2>/dev/null | grep -q "Toque para atualizar" && echo 1 || echo 0) "$(ver)"
+fi
+adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 6
 # desligar pelo aviso fixo: confere só se o app ainda responde depois de tudo
 ok "app sem travar (sem 'não está respondendo')" $(adb logcat -d | grep -q "ANR in $P" && echo 0 || echo 1) ""
 ok "app sem fechar sozinho (sem erro fatal)" $(adb logcat -d | grep -q "FATAL EXCEPTION" && echo 0 || echo 1) "$(adb logcat -d | grep -A3 'FATAL EXCEPTION' | head -4 | tr '\n' ' ' | cut -c1-200)"
