@@ -380,7 +380,7 @@
     $('#im-pc-app').hidden = !noApp; $('#im-pc-nav').hidden = noApp;
     if (window.AtalhoWindows) { $('#im-pc-instalar').href = AtalhoWindows.APP_AQUI; $('#im-pc-instalar').textContent = `Instalar app (${AtalhoWindows.SISTEMA})`; }
     $('#im-pc-abrir').addEventListener('click', () => { location.href = 'cardapioclub://abrir?u=' + encodeURIComponent(location.href); });
-    if (!noApp) return;
+    if (!noApp || !codigo) return;                                        /* sem código não há o que imprimir: não pede o Bluetooth à toa (14/12/2026) */
     const sel = $('#im-pc-imp');
     try {
       const l = await CardapioApp.impressoras(), atual = ler(K_APPIMP) || '', pad = l.find(x => x.padrao);
