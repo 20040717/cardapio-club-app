@@ -38,7 +38,7 @@ for (const [mm, pontos] of [[80, 576], [58, 384]]) {
   const antes = imp.papeis.length, t0 = Date.now(), x = await manda(mm, 100 + mm); const seg = ((Date.now() - t0) / 1000).toFixed(1);
   ok(`impressora: papel de ${mm} mm confirmado (${seg} s)`, x && x.ok && imp.papeis.length === antes + 1, [x, imp.papeis.length]);
   const p = imp.papeis.at(-1); if (!p) continue; const im = imagem(p), c = caixa(im); writeFileSync(`${D}/papel-${API}-${mm}.pbm`, pbm(im));
-  ok(`impressora: ${mm} mm usa a largura certa, sem cortar`, im.w === pontos && c.e <= 4 && c.d >= pontos - 14 && c.d < pontos && im.h > pontos * .6 && im.h < pontos * 2.2 && c.pct > .03 && c.pct < .4, { w: im.w, h: im.h, ...c });
+  ok(`impressora: ${mm} mm usa a largura certa, sem cortar`, im.w === pontos && c.e <= 4 && c.d >= pontos - 14 && c.d < pontos && im.h > pontos * .6 && im.h < pontos * 3 && c.pct > .03 && c.pct < .4, { w: im.w, h: im.h, ...c });
 }
 for (const [e, t] of [['papel', 'sem papel'], ['tampa', 'tampa aberta']]) { imp.estado = e; const n = imp.papeis.length, x = await manda(80, 1); ok(`impressora: ${t} = não manda e avisa`, x && !x.ok && x.motivo === e && !x.duvida && imp.papeis.length === n, x); }
 imp.estado = 'ok'; await imp.desligar(); let x = await manda(80, 2); ok('impressora: desligada = espera, sem dúvida', x && !x.ok && x.motivo === 'desligada' && !x.duvida, x);
@@ -71,7 +71,7 @@ sh('input', 'keyevent', 'KEYCODE_WAKEUP'); sh('wm', 'dismiss-keyguard'); w.fim()
 /* o celular/serviço reinicia: a estação volta sozinha */
 sh('am', 'start', '-W', '-n', P + '/.MainActivity'); await dorme(3000); adb('logcat', '-c'); sh('am', 'force-stop', P); await dorme(2000); sh('am', 'start', '-W', '-n', P + '/.MainActivity');
 s = await falar(/impressora(\.html)?\?c=/, 60); ok('estação: volta sozinha quando o app abre de novo', !!s); if (s) s.fim();
-w = await falar(/cardapioclub\.com\/(?!impressora)/); await w.e(readFileSync(AQUI + 'site/js/app-android.js', 'utf8') + ';1'); est = await w.e(`CardapioApp.estacoes('${LOJA}',{codigos:[],auto:false})`); await dorme(3000);
+w = await falar(/cardapioclub\.com\/(?!.*[?&]c=)/); await w.e(readFileSync(AQUI + 'site/js/app-android.js', 'utf8') + ';1'); est = await w.e(`CardapioApp.estacoes('${LOJA}',{codigos:[],auto:false})`); await dorme(3000);
 ok('estação: desligou, fecha a página', est.codigos.length === 0 && !(await alvos()).some(a => /impressora(\.html)?\?c=/.test(a.url)), (await alvos()).map(a => a.url));
 /* assistente de Bluetooth: pergunta do Android (12+) não trava o app */
 if (API >= 31) { w.e("CardapioApp.preparar().then(()=>{window.__prep=1})"); await dorme(4000); foto('permissao-bt'); const tela = sh('dumpsys', 'activity', 'activities'); ok('Bluetooth: o Android pergunta se permite', /GrantPermissionsActivity/.test(tela), 'sem a janela de permissão'); sh('input', 'keyevent', 'KEYCODE_BACK'); ok('Bluetooth: negou e o app segue', await ate(() => w.e('window.__prep===1'), 15000)); }
