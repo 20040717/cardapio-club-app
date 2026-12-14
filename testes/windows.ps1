@@ -206,6 +206,39 @@ if ($Etapa -in 'subir', 'noar') {
   FotoTela '05-depois-de-atualizar'
 }
 
+if ($Etapa -eq 'aberto') {
+  # 14/12/2026: a loja que nunca fecha o painel. A versão nova (9.9.9, de mentira) entra sozinha, sem ninguém clicar em nada.
+  function Versao { (Get-ItemProperty $CHAVE -ErrorAction SilentlyContinue).DisplayVersion }
+  function Registro { Get-ChildItem "$env:APPDATA" -Directory -Filter 'Card*pio Club' | ForEach-Object { Join-Path $_.FullName 'atualizacao.log' } | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+  function Apontar { Get-Process CardapioClub -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+    Set-Content "$INST\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: cardapio-club-updater`n" -NoNewline }
+  function Baixou { $b = $false; for ($k = 0; $k -lt 24 -and -not $b; $k++) { Start-Sleep 10; $b = (Cdp estado).info.atualizacao -eq $true }; $b }
+  Start-Process node -ArgumentList 'testes/servidor.cjs', "$PWD\baixado\futura" -NoNewWindow | Out-Null
+  Instalar 'baixado\candidato\CardapioClub-Setup.exe' 'versão a testar'; Apontar; AbrirComDepuracao
+
+  # 1) desliga o computador toda noite: troca ao abrir no dia seguinte, antes de começar o trabalho
+  Ok 'ao abrir: baixou sozinho' (Baixou); Start-Sleep 70
+  Ok 'ao abrir: com o painel aberto e sem a página liberar, espera' ((Versao) -eq $env:VERSAO_CANDIDATA) (Versao)
+  Get-Process CardapioClub | Stop-Process -Force; Start-Sleep 4; Start-Process $EXE
+  for ($k = 0; $k -lt 30 -and (Versao) -ne '9.9.9'; $k++) { Start-Sleep 4 }
+  Ok 'ao abrir: trocou sozinho logo no começo' ((Versao) -eq '9.9.9') "$(Versao) em $($k * 4) s"; Start-Sleep 25
+  Ok 'ao abrir: programa aberto de novo, 1 só' ((Principais).Count -eq 1) "$((Principais).Count) abertos"; Ok 'ao abrir: com a janela na tela' (JanelaVisivel); FotoTela '06-trocou-ao-abrir'
+
+  # 2) painel aberto o dia inteiro: a página diz que é hora calma
+  $u = Start-Process "$INST\Desinstalar.exe" -ArgumentList '/S' -PassThru; $u.WaitForExit(); for ($k = 0; $k -lt 30 -and (Test-Path $EXE); $k++) { Start-Sleep 2 }
+  $l = Registro; if ($l) { Copy-Item $l "$FOTOS\atualizacao-1.log"; Remove-Item (Split-Path $l) -Recurse -Force -ErrorAction SilentlyContinue }
+  Instalar 'baixado\candidato\CardapioClub-Setup.exe' 'de novo a versão a testar'; Apontar; AbrirComDepuracao
+  Js "window.SiteNovo={livre:()=>false,guardar(){localStorage.setItem('cc_teste_guardou','sim')}},1" | Out-Null
+  Ok 'painel aberto: baixou sozinho' (Baixou); Start-Sleep 720
+  Ok 'painel aberto e ocupado: não troca' ((Versao) -eq $env:VERSAO_CANDIDATA) (Versao)
+  Js "window.SiteNovo.livre=()=>true,1" | Out-Null
+  for ($k = 0; $k -lt 45 -and (Versao) -ne '9.9.9'; $k++) { Start-Sleep 4 }
+  Ok 'painel aberto na hora calma: trocou sozinho' ((Versao) -eq '9.9.9') "$(Versao) em $($k * 4) s"; Start-Sleep 25
+  Ok 'painel aberto: reabriu sozinho, 1 só' ((Principais).Count -eq 1) "$((Principais).Count) abertos"; Ok 'painel aberto: com a janela na tela' (JanelaVisivel)
+  AbrirComDepuracao; Ok 'painel aberto: guardou os pedidos já vistos antes de trocar' ((Js "localStorage.getItem('cc_teste_guardou')") -eq 'sim'); FotoTela '07-trocou-aberto'
+  $l = Registro; if ($l) { Write-Host '---- atualizacao.log ----'; Get-Content $l | Select-Object -Last 40 | Write-Host; Copy-Item $l "$FOTOS\atualizacao-2.log" }
+}
+
 # ---------- resumo ----------
 $falhas = @($RES | Where-Object { -not $_.ok })
 $md = "### $($os.Caption) (build $($os.BuildNumber)) — etapa $Etapa`n`n| | Teste | Detalhe |`n|---|---|---|`n" + (($RES | ForEach-Object { "| $(if ($_.ok) { '✅' } else { '❌' }) | $($_.teste) | $(($_.detalhe -replace '\|', '/')) |" }) -join "`n")
