@@ -92,7 +92,7 @@ adb shell input keyevent KEYCODE_APP_SWITCH; sleep 2; adb shell input swipe 540 
 ok "tirou dos recentes: continua ligado" $(servico) ""
 # IMPRESSORA AUTOMÁTICA (13/12/2026)
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 4
-timeout 900 node testes/impressora-android.mjs $API "$PWD/fotos" || FALHOU=1
+timeout 900 node testes/impressora-android.mjs $API "$PWD/fotos" 2>&1 | tee fotos/impressora-$API.txt; [ "${PIPESTATUS[0]}" = 0 ] || FALHOU=1
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 5; adb shell input keyevent KEYCODE_HOME; sleep 3
 # celular reiniciou DE VERDADE (com o app ligado, como na loja)
 adb reboot; sleep 10; adb wait-for-device
