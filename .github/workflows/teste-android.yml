@@ -3,7 +3,7 @@ name: Teste no Android
 on:
   workflow_dispatch:
     inputs:
-      versao: { description: "versão a testar (a tag é teste-android-<versão>)", required: true, default: "1.1.0" }
+      versao: { description: "versão a testar (a tag é teste-android-<versão>)", required: true, default: "1.1.1" }
       apis: { description: "lista JSON de Androids (26 = 8, 30 = 11, 34 = 14, 36 = 16)", required: true, default: "[26, 30, 34, 35, 36]" }
 permissions: { contents: read }
 jobs:
@@ -22,7 +22,8 @@ jobs:
       - name: Baixar os APKs
         run: |
           mkdir -p apk fotos; cd apk; R=https://github.com/20040717/cardapio-club-app/releases/download/teste-android-$VERSAO
-          for f in teste.apk assinado.apk antigo.apk fixado.apk outro.apk; do curl -fsSL -O $R/$f; done; ls -l
+          for f in teste.apk assinado.apk antigo.apk fixado.apk outro.apk; do   # (nova.apk e novidade.json: o próprio app baixa)
+            curl -fsSL -O $R/$f; done; ls -l
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
