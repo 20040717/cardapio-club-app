@@ -42,7 +42,7 @@ const CUPOM = `<!doctype html><html><head><meta charset="utf-8"><style>body{font
 if (cmd === 'estado') {
   saida = await c.avaliar(`(async () => ({ url: location.href, titulo: document.title, ponte: typeof (window.CardapioApp || window.CardapioAndroid),
     info: window.CardapioApp ? await CardapioApp.info() : window.CardapioAndroid ? JSON.parse(CardapioAndroid.estado()) : null,
-    impressoras: window.CardapioApp ? await CardapioApp.impressoras() : null,
+    impressoras: window.CardapioApp ? CardapioApp.procurar ? 'ok' : 'antigo' : null,
     largura: innerWidth, altura: innerHeight, visivel: document.visibilityState }))()`);
 } else if (cmd === 'imprimir') {
   const t0 = Date.now();
