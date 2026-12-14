@@ -56,6 +56,8 @@ for pg in login termos garcom?loja=teste impressora; do   # (a index animada der
   T=$(cdp tela "https://cardapioclub.com/$pg"); foto "tela-${pg%%\?*}"
   ok "tela: $pg cabe na largura" $(echo "$T" | grep -q '"cabe":true' && echo 1 || echo 0) "$T"
 done
+if [ "$API" -ge 31 ]; then sleep 3; texto | grep -qi "nearby devices" && { echo "a página da impressora pediu o Bluetooth sem código"; tocar "Don.t allow"; sleep 2; }
+  adb shell pm clear-permission-flags $P android.permission.BLUETOOTH_CONNECT user-set user-fixed >/dev/null 2>&1; fi
 cdp ir https://cardapioclub.com/login > /dev/null; A1=$(cdp tela | grep -o '"altura":[0-9]*' | grep -oE '[0-9]+')
 O=$(cdp onde 'input[type=email]'); X=$(echo "$O" | grep -o '"x":[0-9]*' | grep -oE '[0-9]+'); Y=$(echo "$O" | grep -o '"y":[0-9]*' | grep -oE '[0-9]+')
 adb shell input tap ${X:-300} $(( ${Y:-900} + ${MC:-48} )); sleep 6; foto tela-teclado
