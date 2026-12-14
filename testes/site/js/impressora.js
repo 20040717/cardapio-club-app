@@ -278,7 +278,7 @@
   /* APP do Windows (_nao-publicar/app-windows): o cupom vai inteiro para o app e sai direto, na impressora escolhida */
   const K_APPIMP = 'cc_estacao_appimp_' + codigo;
   const cupomDoc = L => `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${info.largura}mm auto;margin:2mm}
-    body{margin:0;width:${info.largura - 4}mm;font:12px/1.3 "Courier New",ui-monospace,monospace;color:#000}p{margin:0;white-space:pre-wrap;word-break:break-word}
+    body{margin:0;width:${info.largura - 4}mm;font:12px/1.3 ${noCel ? 'monospace' : '"Courier New",ui-monospace,monospace'};color:#000}p{margin:0;white-space:pre-wrap;word-break:break-word}
     p:has(span){display:flex;justify-content:space-between;gap:6px}.c{text-align:center}.b{font-weight:700}.g{font-size:18px;font-weight:700;margin:2px 0}
     hr{border:0;border-top:1px dashed #000;margin:4px 0}</style></head><body>${cupomHtml(L)}</body></html>`;
   async function imprimirPc(L) {
