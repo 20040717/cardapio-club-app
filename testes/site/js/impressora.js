@@ -425,5 +425,7 @@
     }, 30000);
   }
   window.addEventListener('cc-tique', () => { if (info) ciclo(); });       /* app do Android com a tela apagada: o app cutuca (os relógios da página atrasam) */
+  /* atualização sozinha (js/site-novo.js): só sem nada imprimindo nem na fila. Bluetooth pelo navegador: religar pede um toque da pessoa, então não */
+  (window.CC_LIVRE = window.CC_LIVRE || []).push(() => !ocupado && $('#im-fila').hidden && modo !== 'bluetooth');
   iniciar();
 })();
