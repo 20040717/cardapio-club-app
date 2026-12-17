@@ -52,6 +52,14 @@ $falsa = Start-Process node -ArgumentList 'testes/falsa.cjs', 'C:\cc\rede' -Pass
 function Rede($c) { $c = "$c $(Get-Random)"; Set-Content C:\cc\rede\cmd.txt $c -NoNewline; for ($k = 0; $k -lt 50 -and "$(Get-Content C:\cc\rede\feito.txt -ErrorAction SilentlyContinue)" -ne $c; $k++) { Start-Sleep -Milliseconds 100 } }
 function Papeis { if (Test-Path C:\cc\rede\papeis.json) { @(Get-Content C:\cc\rede\papeis.json | ConvertFrom-Json) } else { @() } }
 try { Set-PrintConfiguration -PrinterName 'CC PDF' -PaperSize A5 -ErrorAction Stop } catch { Write-Host "papel A5: $_" }
+# 17/12/2026: procurar e parear a impressora Bluetooth (parear.js, app 1.2.2). A máquina do GitHub não tem Bluetooth: aqui confere que o
+# C# das funções do Windows compila e roda, e que sem Bluetooth a loja recebe um aviso (não trava nem quebra). Pareamento de verdade: aparelho real.
+if ($Etapa -eq 'bluetooth') {
+  $o = (node -e "require('./testes/parear.js').procurar().then(r=>console.log(JSON.stringify(r)))" 2>&1 | Out-String).Trim()
+  Ok 'bluetooth: procurar compila e roda (sem Bluetooth = aviso)' ($o -match 'tem Bluetooth|"aparelhos"') $o
+  $o = (node -e "require('./testes/parear.js').parear('04:7F:0E:25:4E:0F').then(r=>console.log(JSON.stringify(r)))" 2>&1 | Out-String).Trim()
+  Ok 'bluetooth: parear compila e roda (sem Bluetooth = aviso)' ($o -match 'tem Bluetooth|"ok":true') $o
+}
 if ($Etapa -eq 'instalar') {
   # ---------- antivírus do Windows ----------
   foreach ($f in @('baixado\publico\CardapioClub-Setup.exe', 'baixado\candidato\CardapioClub-Setup.exe')) {
