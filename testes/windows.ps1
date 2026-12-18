@@ -1,6 +1,10 @@
 ﻿# Teste do app Cardápio Club num Windows de verdade (runner do GitHub). Uso: pwsh testes/windows.ps1 -Etapa instalar|subir|noar
 param([string]$Etapa = 'instalar')
 $ErrorActionPreference = 'Continue'
+# o programa troca de versão DE PROPÓSITO de madrugada (2h às 5h, hora do computador): o relógio deste Windows fica no meio do dia
+# (18/12/2026: o teste rodou às 4h UTC e acusou "painel ocupado: não troca" à toa)
+$alvo = 12 - [DateTime]::UtcNow.Hour; $fz = @(Get-TimeZone -ListAvailable | Where-Object { $_.BaseUtcOffset.TotalHours -eq $alvo } | Sort-Object SupportsDaylightSavingTime)[0]
+if ($fz) { Set-TimeZone -Id $fz.Id; Write-Host "relógio do teste: $($fz.Id), $((Get-Date).ToString('HH:mm'))" }
 $RES = @(); $FOTOS = "$PWD\fotos"; New-Item -ItemType Directory -Force $FOTOS | Out-Null
 function Ok($nome, $cond, $det = '') { $script:RES += [pscustomobject]@{ ok = [bool]$cond; teste = $nome; detalhe = "$det" }; Write-Host ("{0} {1} {2}" -f ($(if ($cond) { 'OK  ' } else { 'ERRO' }), $nome, $det)) }
 $INST = "$env:LOCALAPPDATA\Programs\cardapio-club"; $EXE = "$INST\CardapioClub.exe"
@@ -129,7 +133,7 @@ if ($Etapa -eq 'instalar') {
   Ok 'acha a impressora de cupom na rede' ([bool]$rede) ($rede | ConvertTo-Json -Compress)
   $nr = "$($rede.nome)"; $cup = "'<!doctype html><html><head><style>@page{size:80mm auto;margin:3mm}body{font:15px monospace}</style></head><body><h2>Pedido N</h2><p>1x X-Burguer</p><p>Total R$ 25,90</p></body></html>'"
   $r = Js "CardapioApp.imprimir($cup,{impressora:'$nr'})"; Start-Sleep 2; $p = Papeis
-  Ok 'imprime na impressora da rede' ($r.ok -eq $true -and $p.Count -eq 1 -and $p[0].tinta -gt 500) "ok=$($r.ok) erro=$($r.erro) papel=$($p | ConvertTo-Json -Compress)"
+  Ok 'imprime na impressora da rede' ($r.ok -eq $true -and $p.Count -eq 1 -and ($p[0].tinta -gt 500 -or "$($p[0].texto)" -match 'X-Burguer'))   # imagem ou cupom em texto (1.2.5+) "ok=$($r.ok) erro=$($r.erro) papel=$($p | ConvertTo-Json -Compress)"
   $r = Js "Promise.all([...Array(12)].map((_,i)=>CardapioApp.imprimir($cup.replace('Pedido N','Pedido '+i),{impressora:'$nr'}))).then(l=>l.filter(x=>x.ok).length)"; Start-Sleep 3
   Ok '12 pedidos de uma vez na rede: saem os 12, 1 vez cada' ($r -eq 12 -and (Papeis).Count -eq 13) "ok=$r papéis=$((Papeis).Count)"
   Rede 'off'; $r = Js "CardapioApp.imprimir($cup,{impressora:'$nr'})"; $e = Js "CardapioApp.estado(['$nr'])"
