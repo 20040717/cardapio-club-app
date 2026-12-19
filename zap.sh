@@ -17,7 +17,8 @@ R=$(cdp painel "__z('zapEstado')"); ok "antes: não conectado" "$(tem "$R" '"ent
 cdp painel "(localStorage.setItem('marca','fica'), CardapioAndroid.zapAqui())" >/dev/null
 cdp painel "__z('zapEntrar')" >/dev/null; sleep 6; foto 1-entrar; ok "Conectar abre a tela do WhatsApp" "$(tem "$(frente)" ZapTela)" "$(frente)"
 R=$(cdp zap "({ua:navigator.userAgent, ponte: typeof CardapioAndroid, larg: innerWidth})"); ok "página sem a ponte do app e com nome de Chrome de computador" "$(tem "$R" 'X11; Linux x86_64.*"ponte":"undefined"')" "$R"
-cdp zap "(document.querySelector('#num').click(), document.querySelector('#prox').click(), document.querySelector('#vale').click(), 1)" >/dev/null
+R=$(cdp zap "({numero: !!document.querySelector('#tel'), larg: innerWidth})"); ok "já abre em 'digite o número', cabendo na tela" "$(tem "$R" '"numero":true,"larg":600')" "$R"
+cdp zap "(document.querySelector('#prox').click(), document.querySelector('#vale').click(), 1)" >/dev/null
 espera 12 '"logado":true'; ok "entrou pelo número: conectado" $((1 - $?)) "$R"; sleep 3; foto 2-entrou; ok "a tela fecha sozinha e volta ao painel" "$(tem "$(frente)" MainActivity)" "$(frente)"
 R=$(cdp painel "window.__n||0"); ok "o painel foi avisado" "$(tem "$R" '^[1-9]')" "$R"
 T='"Olá, Ana! Pedido nº 12 *EM PREPARO* 😋\\n50% + taxa & troco?\\nPrevisão: 20:30"'
@@ -35,7 +36,7 @@ adb shell am force-stop $P; sleep 2; abre; sleep 12; espera 14 '"logado":true'; 
 ok "sem mostrar a tela do WhatsApp" "$(tem "$(frente)" MainActivity)" "$(frente)"
 cdp painel "__z('zapSair')" >/dev/null; sleep 5; R=$(cdp painel "__z('zapEstado')"); ok "Desconectar" "$(tem "$R" '"entrou":false,"logado":false')" "$R"
 R=$(cdp painel "localStorage.getItem('marca')"); ok "o painel não perdeu o que guardava" "$(tem "$R" fica)" "$R"
-cdp painel "__z('zapEntrar')" >/dev/null; sleep 5; R=$(cdp zap "[localStorage.logado, !!document.querySelector('#num')]"); ok "login apagado: pede para entrar de novo" "$(tem "$R" 'null,true')" "$R"
+cdp painel "__z('zapEntrar')" >/dev/null; sleep 5; R=$(cdp zap "[localStorage.logado||null, !!document.querySelector('#num,#tel')]"); ok "login apagado: pede para entrar de novo" "$(tem "$R" 'null,true')" "$R"
 adb shell input keyevent KEYCODE_BACK; sleep 2; ok "voltar fecha a tela e o painel segue" "$(tem "$(frente)" MainActivity)" "$(frente)"
 ok "o app não caiu" "$(tem "$(adb logcat -d -s AndroidRuntime:E | grep -c 'FATAL.*\|Process: com.cardapioclub')" '^0$')" "$(adb logcat -d -s AndroidRuntime:E | head -5)"
 echo "ACABOU $FALHOU"; exit $FALHOU
