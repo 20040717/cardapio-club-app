@@ -48,6 +48,19 @@
       estado: nomes => pedir('estado', { nomes }, 90, []),
       estacoes: (loja, op) => pedir('estacoes', { loja, op }, 20, null),
       mostrar: () => pedir('mostrar', {}, 10, {}),
+      /* app 1.2.0+: procurar e parear a impressora aqui dentro (17/12/2026); o tempo cobre a permissão + a procura (~13 s) + a senha */
+      ...(typeof A.parearAqui === 'function' && A.parearAqui() === true ? {
+        btProcurar: () => pedir('btProcurar', {}, 120, null),
+        btParear: mac => pedir('btParear', { mac: String(mac || '') }, 150, null)
+      } : {}),
+      /* app 1.3.0+: o WhatsApp da loja aqui dentro; o aviso do pedido vai sozinho (19/12/2026, mesmos comandos do programa do computador) */
+      ...(typeof A.zapAqui === 'function' && A.zapAqui() === true ? {
+        zapEstado: () => pedir('zapEstado', {}, 10, null),
+        zapEntrar: () => pedir('zapEntrar', {}, 10, {}),
+        zapSair: () => pedir('zapSair', {}, 10, {}),
+        zapEnviar: (numero, texto) => pedir('zapEnviar', { numero: String(numero || ''), texto: String(texto || '') }, 85, { ok: false, erro: 'demorou' }),
+        zapMostrar: (numero, texto) => pedir('zapMostrar', { numero: String(numero || ''), texto: String(texto || '') }, 10, {})
+      } : {}),
       /* sem impressora escolhida = janela de impressão do Android, como sempre foi. Sem resposta do app = pode ter saído (dúvida) */
       imprimir: async (html, o = {}) => {
         if (!o.impressora) { A.imprimirHtml(html, o.nome || document.title || 'Cardápio Club'); return { ok: true }; }
@@ -83,10 +96,12 @@
     const sem = document.getElementById('im-bt-sem');
     if (!sem) return;
     if (window.CardapioApp) {
-      document.querySelector('[data-modo="bluetooth"]').hidden = true;
-      document.querySelector('[data-modo="computador"]').innerHTML = '<b>Neste celular</b><small>Bluetooth, cabo USB ou rede da loja</small>';
-      document.querySelector('#im-pc h2').textContent = 'Neste celular';
-      document.querySelector('#im-pc-app .im-sub').textContent = 'Imprime direto, sem perguntar.';
+      /* só textos: se a tela mudar e um deles sumir, segue sem erro (14/12/2026) */
+      const muda = (onde, f) => { const el = document.querySelector(onde); if (el) f(el); };
+      /* app 1.2.0+: Bluetooth = procurar e conectar aqui dentro (impressora.js); antes: escondido (a lista "Neste celular" usa as pareadas) */
+      muda('[data-modo="bluetooth"]', el => { if (window.CardapioApp.btProcurar) el.innerHTML = '<b>Bluetooth</b><small>Procurar e conectar a impressora</small>'; else el.hidden = true; });
+      muda('[data-modo="computador"]', el => { el.innerHTML = '<b>Neste celular</b><small>Bluetooth, cabo USB ou rede da loja</small>'; });
+      muda('#im-pc h2', el => { el.textContent = 'Neste celular'; });
       return;
     }
     sem.innerHTML = 'No app, o Bluetooth da impressora funciona pelo <b>Chrome</b>. <button type="button" class="im-btn" id="im-bt-chrome">Abrir esta tela no Chrome</button>';
