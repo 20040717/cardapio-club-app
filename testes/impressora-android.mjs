@@ -24,6 +24,9 @@ async function falar(qual, seg = 40) {
     await env('Network.enable'); await env('Network.setCacheDisabled', { cacheDisabled: true }); };
   return { env, e, trocar, ir: async u => { await env('Page.navigate', { url: u }); await dorme(7000); }, fim: () => ws.close() };
 }
+/* desde o app 1.2.1 o cupom sai em TEXTO (48 letras em 80 mm, 32 em 58 mm) + o QR em foto: '' = certo, senão o que está errado (19/12/2026) */
+const cupomRuim = (t, mm, n) => { const c = mm === 80 ? 48 : 32, l = t.split('\n'), maior = Math.max(...l.map(x => x.length)); return maior !== c ? `linha de ${maior} letras, devia ser ${c}` : !t.includes('PEDIDO No ' + n) ? 'sem o número' : l.filter(x => /^\d+x Pizza 1\/2 Calabresa.*R\$ 32,90$/.test(x)).length !== 12 ? 'itens faltando' : !/^TOTAL +R\$ 394,80$/m.test(t) ? 'sem o total' : ''; };
+const comandaRuim = (im, mm) => { const c = mm === 80 ? 48 : 32, t = im.texto, maior = Math.max(...t.split('\n').map(x => x.length)); return maior !== c ? `linha de ${maior} letras, devia ser ${c}` : ['CLIENTE', 'Rua das Flores, 10 - Centro', 'OBS: bem assada', 'PAGAMENTO Dinheiro', 'Sem cebola, por favor', 'CARDAPIO CLUB'].find(x => !t.includes(x)) || (!/^TOTAL +R\$ 32,00$/m.test(t) ? 'sem o total' : im.w < 160 || im.h < 160 || caixa(im).pct < .2 ? 'sem o QR' : ''); };
 const caixa = im => { let e = im.w, d = 0, n = 0; im.linhas.forEach(l => l.forEach((v, x) => { if (v) { n++; if (x < e) e = x; if (x > d) d = x; } })); return { e, d, n, pct: n / (im.w * im.h) }; };
 const cupom = (mm, n, m = 3) => `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${mm}mm auto;margin:${m}mm}*{box-sizing:border-box}body{margin:0;width:${mm - 2 * m}mm;font:13px/1.4 Arial,sans-serif;color:#000}.l{display:flex;justify-content:space-between}.f{background:#000;color:#fff;padding:4px;font-weight:700}hr{border:0;border-top:2px solid #000}</style></head><body><div class="f">PEDIDO Nº ${n}</div>${Array.from({ length: 12 }, (_, i) => `<div class="l"><span>${i + 1}x Pizza ½ Calabresa + Açaí</span><b>R$ 32,90</b></div>`).join('')}<hr><div class="l"><b>TOTAL</b><b>R$ 394,80</b></div></body></html>`;
 
@@ -40,12 +43,12 @@ const manda = (mm, n, m) => w.e(`CardapioApp.imprimir(${JSON.stringify(cupom(mm,
 for (const [mm, pontos] of [[80, 576], [58, 384]]) {
   const antes = imp.papeis.length, t0 = Date.now(), x = await manda(mm, 100 + mm); const seg = ((Date.now() - t0) / 1000).toFixed(1);
   ok(`impressora: papel de ${mm} mm confirmado (${seg} s)`, x && x.ok && imp.papeis.length === antes + 1, [x, imp.papeis.length]);
-  const p = imp.papeis.at(-1); if (!p) continue; const im = imagem(p), c = caixa(im); writeFileSync(`${D}/papel-${API}-${mm}.pbm`, pbm(im));
-  ok(`impressora: ${mm} mm usa a largura certa, sem cortar`, im.w === pontos && c.e <= 4 && c.d >= pontos - 14 && c.d < pontos && im.h > pontos * .6 && im.h < pontos * 3 && c.pct > .03 && c.pct < .4, { w: im.w, h: im.h, ...c });
+  const p = imp.papeis.at(-1); if (!p) continue; const im = imagem(p), _ = writeFileSync(`${D}/papel-${API}-${mm}.pbm`, pbm(im));
+  const erro = cupomRuim(im.texto, mm, 100 + mm); ok(`impressora: ${mm} mm usa a largura certa, sem cortar`, !erro, erro);
 }
 /* a comanda de verdade do painel (feita pelo js/pedidos.js; comanda.py), nos dois papéis */
 for (const mm of [80, 58]) { const f = AQUI + `site/comanda-${mm}.html`; if (!existsSync(f)) continue; const n = imp.papeis.length, x = await w.e(`CardapioApp.imprimir(${JSON.stringify(readFileSync(f, 'utf8'))},{impressora:'${IMP}'})`), im = imp.papeis.length > n ? imagem(imp.papeis.at(-1)) : null;
-  if (im) writeFileSync(`${D}/papel-${API}-comanda${mm}.pbm`, pbm(im)); ok(`impressora: comanda do painel em ${mm} mm`, x && x.ok && im && im.w === (mm === 80 ? 576 : 384) && im.h > 500 && caixa(im).pct > .03, [x, im && im.h]); }
+  if (im) writeFileSync(`${D}/papel-${API}-comanda${mm}.pbm`, pbm(im)); ok(`impressora: comanda do painel em ${mm} mm`, x && x.ok && im && !comandaRuim(im, mm), [x, im && comandaRuim(im, mm)]); }
 for (const [e, t] of [['papel', 'sem papel'], ['tampa', 'tampa aberta']]) { imp.estado = e; const n = imp.papeis.length, x = await manda(80, 1); ok(`impressora: ${t} = não manda e avisa`, x && !x.ok && x.motivo === e && !x.duvida && imp.papeis.length === n, x); }
 imp.estado = 'ok'; await imp.desligar(); let x = await manda(80, 2); ok('impressora: desligada = espera, sem dúvida', x && !x.ok && x.motivo === 'desligada' && !x.duvida, x);
 ok('impressora: estado "desligada"', (await w.e(`CardapioApp.estado(['${IMP}'])`))[0].estado === 'desligada'); await imp.religar();
@@ -53,7 +56,7 @@ imp.travar = true; x = await manda(80, 3); ok('impressora: caiu no meio = dúvid
 let n0 = imp.papeis.length; const l = await w.e(`Promise.all([1,2,3,4,5,6].map(n=>CardapioApp.imprimir(${JSON.stringify(cupom(80, 'XX'))}.replace('XX',n),{impressora:'${IMP}'})))`); ok('impressora: 6 de uma vez, 1 papel cada, inteiros', l.every(y => y.ok) && imp.papeis.length === n0 + 6 && new Set(imp.papeis.slice(n0).map(p => imagem(p).h)).size === 1, [l, imp.papeis.length - n0]);
 /* tela apagada e app fora da tela */
 sh('input', 'keyevent', 'KEYCODE_HOME'); await dorme(3000); sh('input', 'keyevent', 'KEYCODE_SLEEP'); await dorme(15000); n0 = imp.papeis.length; x = await manda(80, 4); const ap = imp.papeis.length > n0 ? imagem(imp.papeis.at(-1)) : null;
-ok('impressora: imprime com a tela apagada', x && x.ok && ap && caixa(ap).pct > .03, x); sh('input', 'keyevent', 'KEYCODE_WAKEUP'); sh('wm', 'dismiss-keyguard');
+ok('impressora: imprime com a tela apagada', x && x.ok && ap && !cupomRuim(ap.texto, 80, 4), [x, ap && cupomRuim(ap.texto, 80, 4)]); sh('input', 'keyevent', 'KEYCODE_WAKEUP'); sh('wm', 'dismiss-keyguard');
 /* ESTAÇÃO DO PDV escondida: a página impressora.html de verdade, com o banco de mentira */
 const LOJA = '11111111-1111-4111-8111-111111111111', COD = '22222222-2222-4222-8222-222222222222';
 const BANCO = `(()=>{const K='t_jobs',le=()=>JSON.parse(localStorage.getItem(K)||'[]'),gr=l=>localStorage.setItem(K,JSON.stringify(l)),f0=window.fetch;localStorage.setItem('cc_estacao_appimp_${COD}',JSON.stringify('${IMP}'));
