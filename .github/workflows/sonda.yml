@@ -3,7 +3,7 @@ on: { push: { branches: [sonda-android] } }
 permissions: { contents: read }
 jobs:
   sonda:
-    strategy: { fail-fast: false, matrix: { api: [34, 36] } }
+    strategy: { fail-fast: false, matrix: { api: [34, 35] } }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -14,3 +14,6 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -skin 720x1600, script: bash sonda.sh }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "fotos-${{ matrix.api }}", path: fotos }
