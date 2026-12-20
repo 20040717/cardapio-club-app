@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>iFood de mentira</title><body><script>
+/* Imita o Gestor de Pedidos do iFood para o teste do app (testes/ifood.sh): entrada com senha, pedidos no localStorage ("order/<id>",
+   formato da API), tela do pedido com "Confirmar", e o aviso "dispositivos mobile" abaixo de 768 px (como o de verdade, 20/12/2026) */
+const G = localStorage, el = h => { document.body.innerHTML = h; };
+function pedido(id) { return JSON.parse(G.getItem('order/' + id) || 'null'); }
+function tela() {
+  if (innerWidth < 760) return el('<p>Para dispositivos mobile, o Gestor de Pedidos está disponível dentro do App iFood para Parceiros.</p>');
+  if (!G.logado) { if (!/login/.test(location.hash)) { location.hash = '#/login'; return; }
+    return el('<h1>Gestor de Pedidos</h1><input type=password id=senha><button id=entrar>Entrar</button>'), entrar.onclick = () => { G.logado = 1; location.hash = '#/home'; }; }
+  const m = location.hash.match(/order-display\/expedition\/([0-9a-f-]{36})/);
+  if (m) { const o = pedido(m[1]); if (!o) return el('<p>Carregando…</p>');
+    el(`<h2>Pedido #${o.details.shortReference}</h2><p>${o.customer.name}</p>` + (G.semBotao || o.history.lastStatusEventCode !== 'PLACED' ? '' : '<button id=conf>Confirmar</button>'));
+    if (window.conf) conf.onclick = () => setTimeout(() => { const x = pedido(m[1]); x.history.lastStatusEventCode = 'CONFIRMED'; G.setItem('order/' + m[1], JSON.stringify(x)); tela(); }, 500);
+    return; }
+  /* início: todos os novos, cada um com o seu "Confirmar" (o app não pode tocar aqui: não sabe de qual pedido é) */
+  const l = Object.keys(G).filter(k => /^order\//.test(k)).map(k => JSON.parse(G[k])).filter(o => o.history.lastStatusEventCode === 'PLACED');
+  el('<h1>Pedidos</h1>' + l.map(o => `<div>#${o.details.shortReference} <button>Confirmar</button></div>`).join(''));
+}
+/* o teste cria pedidos com novo(id, numero, nome) */
+window.novo = (id, n, nome) => G.setItem('order/' + id, JSON.stringify({ id, details: { shortReference: n, createdAt: new Date().toISOString(), type: 'DELIVERY', deliveryBy: 'IFOOD', totalPrice: 30 },
+  customer: { name: nome, phone: '' }, history: { lastStatusEventCode: 'PLACED', events: {} }, items: [{ name: 'Açaí 500 ml', quantity: 1, unitPrice: 25, price: 25, totalPrice: 25, options: [] }],
+  payments: [{ code: 'CREDIT', type: 'ONLINE', prepaid: true, value: 30 }], summary: { subTotal: 25, deliveryFee: 5, orderTotal: 30 } }));
+addEventListener('hashchange', tela); addEventListener('resize', () => setTimeout(tela, 50)); addEventListener('storage', tela);
+setTimeout(tela, 400); setInterval(() => { if (/order-display/.test(location.hash)) tela(); }, 1000);      /* a tela do pedido se atualiza sozinha, como a de verdade */
+</script>

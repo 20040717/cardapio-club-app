@@ -1,0 +1,53 @@
+#!/bin/bash
+# WhatsApp dentro do app (Whats.java) num celular virtual, com o WhatsApp de mentira. Uso: bash zap.sh <api> <apk>
+API=$1; APK=$2; P=com.cardapioclub.app; mkdir -p fotos; FALHOU=0
+adb() { timeout 60 "$(type -P adb)" "$@"; }
+ok() { if [ "$2" = 1 ]; then echo "✅ $1 $3"; else echo "❌ $1 $3"; FALHOU=1; fi; }
+tem() { echo "$1" | grep -qE -- "$2" && echo 1 || echo 0; }
+foto() { adb exec-out screencap -p > "fotos/zap$API-$1.png" 2>/dev/null; }
+cdp() { local pid; pid=$(adb shell pidof $P | tr -d '\r'); adb forward --remove-all >/dev/null 2>&1; adb forward tcp:9333 localabstract:webview_devtools_remote_$pid >/dev/null 2>&1; node zap.mjs "$@" 2>&1 | tail -1; }
+frente() { adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|ResumedActivity" | head -1 | tr -d '\r'; }
+espera() { local k; for k in $(seq 1 "$1"); do R=$(cdp painel "__z('zapEstado')"); [ "$(tem "$R" "$2")" = 1 ] && return 0; sleep 3; done; return 1; }
+FALSO=$(base64 -w0 zap-falso.html)
+abre() { adb shell am start -n $P/.MainActivity "$@" >/dev/null; }
+adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+timeout 200 "$(type -P adb)" install -r "$APK" | tail -1; [ "$API" -ge 33 ] && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+abre --es cc_zap "$FALSO"; sleep 15; abre; sleep 3
+R=$(cdp painel "__z('zapEstado')"); ok "antes: não conectado" "$(tem "$R" '"entrou":false,"logado":false')" "$R"
+cdp painel "(localStorage.setItem('marca','fica'), CardapioAndroid.zapAqui())" >/dev/null
+cdp painel "__z('zapEntrar')" >/dev/null; sleep 6; foto 1-entrar; ok "Conectar abre a tela do WhatsApp" "$(tem "$(frente)" ZapTela)" "$(frente)"
+R=$(cdp zap "({ua:navigator.userAgent, ponte: typeof CardapioAndroid, larg: innerWidth})"); ok "página sem a ponte do app e com nome de Chrome de computador" "$(tem "$R" 'X11; Linux x86_64.*"ponte":"undefined"')" "$R"
+R=$(cdp zap "({numero: !!document.querySelector('#tel'), larg: innerWidth})"); ok "já abre em 'digite o número', cabendo na tela" "$(tem "$R" '"numero":true,"larg":600')" "$R"
+cdp zap "(document.querySelector('#prox').click(), document.querySelector('#vale').click(), 1)" >/dev/null
+espera 12 '"logado":true'; ok "entrou pelo número: conectado" $((1 - $?)) "$R"; sleep 3; foto 2-entrou; ok "a tela fecha sozinha e volta ao painel" "$(tem "$(frente)" MainActivity)" "$(frente)"
+R=$(cdp painel "window.__n||0"); ok "o painel foi avisado" "$(tem "$R" '^[1-9]')" "$R"
+# jeito de celular (20/12/2026): conectado e com a tela aberta = uma coluna na largura do aparelho
+cdp painel "__z('zapEntrar')" >/dev/null; sleep 7; foto 2b-lista
+R=$(cdp zap "(()=>{const s=document.querySelector('#side').getBoundingClientRect();return [document.documentElement.className, innerWidth, Math.round(s.width), document.documentElement.scrollWidth]})()")
+ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel",360,360,360')" "$R"
+cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 4; foto 2c-conversa
+R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect(),s=document.querySelector('#side');return [document.documentElement.className, Math.round(m.width), s.offsetParent===null]})()")
+ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",360,true')" "$R"
+adb shell input keyevent KEYCODE_BACK; sleep 3; R=$(cdp zap "[!!document.querySelector('#main'), document.documentElement.className]"); ok "voltar: volta para a lista" "$(tem "$R" 'false,"cc-cel"')" "$R"
+ok "e a tela segue aberta" "$(tem "$(frente)" ZapTela)" "$(frente)"
+adb shell input keyevent KEYCODE_BACK; sleep 3; ok "voltar de novo: fecha" "$(tem "$(frente)" MainActivity)" "$(frente)"
+R=$(cdp zap "[innerWidth, document.documentElement.className]"); ok "escondido: volta à medida de computador" "$(tem "$R" '1280,""')" "$R"
+T='"Olá, Ana! Pedido nº 12 *EM PREPARO* 😋\\n50% + taxa & troco?\\nPrevisão: 20:30"'
+envia() { cdp painel "(async()=>{const t=Date.now(),r=await __z('zapEnviar',{numero:'$1',texto:$T});return {...r,ms:Date.now()-t}})()"; }
+R=$(envia 5527999991111); ok "envia sozinho" "$(tem "$R" '"ok":true')" "$R"
+R=$(cdp zap "(()=>{const e=enviados().pop();return e[0]+(e[1].replace(/\\s+/g,'')===$T.replace(/\\s+/g,'')?' igual':' DIFERENTE '+e[1])})()"); ok "texto chegou inteiro (acento, emoji, símbolos)" "$(tem "$R" '5527999991111 igual')" "$R"
+R=$(envia 5527999990000); ok "número sem WhatsApp: avisa" "$(tem "$R" '"erro":"numero"')" "$R"
+cdp zap "(localStorage.lento=1)" >/dev/null; R=$(envia 5527999992222); ok "jeito rápido não abriu: recarrega e envia" "$(tem "$R" '"ok":true')" "$R"; cdp zap "(delete localStorage.lento)" >/dev/null
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 8
+R=$(cdp painel "Promise.all([1,2,3].map(n=>__z('zapEnviar',{numero:'552799999333'+n,texto:'Aviso '+n}))).then(l=>l.filter(x=>x.ok).length)"); ok "tela apagada: 3 avisos juntos, um por vez" "$(tem "$R" '^3$')" "$R"
+R=$(cdp zap "enviados().slice(-3).map(e=>e[1]).join()"); ok "na ordem e sem repetir" "$(tem "$R" 'Aviso 1,Aviso 2,Aviso 3')" "$R"
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; cdp zap "(localStorage.outra=1, location.reload(), 1)" >/dev/null; sleep 14
+R=$(envia 5527999994444); ok "aberto em outra janela: volta sozinho" "$(tem "$R" '"ok":true')" "$R"
+adb shell am force-stop $P; sleep 2; abre; sleep 12; espera 14 '"logado":true'; ok "fechou e abriu o app: conecta sozinho" $((1 - $?)) "$R"; foto 3-voltou
+ok "sem mostrar a tela do WhatsApp" "$(tem "$(frente)" MainActivity)" "$(frente)"
+cdp painel "__z('zapSair')" >/dev/null; sleep 5; R=$(cdp painel "__z('zapEstado')"); ok "Desconectar" "$(tem "$R" '"entrou":false,"logado":false')" "$R"
+R=$(cdp painel "localStorage.getItem('marca')"); ok "o painel não perdeu o que guardava" "$(tem "$R" fica)" "$R"
+cdp painel "__z('zapEntrar')" >/dev/null; sleep 5; R=$(cdp zap "[localStorage.logado||null, !!document.querySelector('#num,#tel')]"); ok "login apagado: pede para entrar de novo" "$(tem "$R" 'null,true')" "$R"
+adb shell input keyevent KEYCODE_BACK; sleep 2; ok "voltar fecha a tela e o painel segue" "$(tem "$(frente)" MainActivity)" "$(frente)"
+ok "o app não caiu" "$(tem "$(adb logcat -d -s AndroidRuntime:E | grep -c 'FATAL.*\|Process: com.cardapioclub')" '^0$')" "$(adb logcat -d -s AndroidRuntime:E | head -5)"
+echo "ACABOU $FALHOU"; exit $FALHOU
