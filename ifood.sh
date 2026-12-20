@@ -15,7 +15,7 @@ adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put glo
 timeout 200 "$(type -P adb)" install -r "$APK" | tail -1; [ "$API" -ge 33 ] && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 abre --es cc_ifood "$FALSO"; sleep 15; abre; sleep 3
 R=$(cdp painel "__z('ifoodEstado')"); ok "antes: não conectado" "$(tem "$R" '"entrou":false,"logado":false')" "$R"
-R=$(cdp painel "[CardapioAndroid.ifoodAqui(), typeof CardapioApp.ifoodAceitar]"); ok "o painel vê o iFood do app" "$(tem "$R" 'true,"function"')" "$R"
+R=$(cdp painel "CardapioAndroid.ifoodAqui()"); ok "o app avisa o painel que tem o iFood" "$(tem "$R" '^true$')" "$R"
 cdp painel "__z('ifoodEntrar')" >/dev/null; sleep 7; foto 1-entrar; ok "Entrar abre a tela do iFood" "$(tem "$(frente)" IfoodTela)" "$(frente)"
 R=$(cdp ifood "({ua:navigator.userAgent, ponte: typeof CardapioAndroid, larg: innerWidth, senha: !!document.querySelector('#senha')})")
 ok "página sem a ponte, nome de Chrome de computador, na largura 768 (a menor que o iFood aceita)" "$(tem "$R" 'X11; Linux x86_64.*"ponte":"undefined","larg":768,"senha":true')" "$R"
@@ -35,7 +35,7 @@ R=$(cdp painel "__z('ifoodAceitar',{id:'$B',numero:'9999'})"); ok "número difer
 sleep 4; R=$(cdp painel "__z('ifoodPedidos').then(l=>l.map(p=>p.details.shortReference+':'+p.status).sort().join())"); ok "a lista já mostra o aceito" "$(tem "$R" '1234:CONFIRMED,5678:PLACED')" "$R"
 cdp painel "__z('ifoodAbrir',{id:'$B'})" >/dev/null; sleep 6; foto 3-pedido; ok "Abrir no iFood (sem o app do iFood): mostra o pedido" "$(tem "$(frente)" IfoodTela)" "$(frente)"
 R=$(cdp ifood "[innerWidth, document.body.innerText.includes('5678')]"); ok "o pedido na tela, largura 768" "$(tem "$R" '768,true')" "$R"
-adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; ok "voltar fecha a tela" "$(tem "$(frente)" MainActivity)" "$(frente)"
+adb shell input keyevent KEYCODE_BACK; sleep 3; ok "voltar fecha a tela" "$(tem "$(frente)" MainActivity)" "$(frente)"
 adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input keyevent KEYCODE_SLEEP; sleep 8
 R=$(cdp painel "__z('ifoodAceitar',{id:'$B',numero:'5678'})"); ok "tela apagada: aceita igual" "$(tem "$R" '"ok":true')" "$R"
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard

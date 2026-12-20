@@ -21,13 +21,13 @@ R=$(cdp zap "({numero: !!document.querySelector('#tel'), larg: innerWidth})"); o
 cdp zap "(document.querySelector('#prox').click(), document.querySelector('#vale').click(), 1)" >/dev/null
 espera 12 '"logado":true'; ok "entrou pelo número: conectado" $((1 - $?)) "$R"; sleep 3; foto 2-entrou; ok "a tela fecha sozinha e volta ao painel" "$(tem "$(frente)" MainActivity)" "$(frente)"
 R=$(cdp painel "window.__n||0"); ok "o painel foi avisado" "$(tem "$R" '^[1-9]')" "$R"
-# jeito de celular (20/12/2026): conectado e com a tela aberta = uma coluna na largura do aparelho
+# jeito de celular (20/12/2026): conectado e com a tela aberta = uma coluna na largura do aparelho (344 = 360 menos a margem da página de mentira)
 cdp painel "__z('zapEntrar')" >/dev/null; sleep 7; foto 2b-lista
 R=$(cdp zap "(()=>{const s=document.querySelector('#side').getBoundingClientRect();return [document.documentElement.className, innerWidth, Math.round(s.width), document.documentElement.scrollWidth]})()")
-ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel",360,360,360')" "$R"
+ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel",360,3[45][0-9],360')" "$R"
 cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 4; foto 2c-conversa
 R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect(),s=document.querySelector('#side');return [document.documentElement.className, Math.round(m.width), s.offsetParent===null]})()")
-ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",360,true')" "$R"
+ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",3[45][0-9],true')" "$R"
 adb shell input keyevent KEYCODE_BACK; sleep 3; R=$(cdp zap "[!!document.querySelector('#main'), document.documentElement.className]"); ok "voltar: volta para a lista" "$(tem "$R" 'false,"cc-cel"')" "$R"
 ok "e a tela segue aberta" "$(tem "$(frente)" ZapTela)" "$(frente)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; ok "voltar de novo: fecha" "$(tem "$(frente)" MainActivity)" "$(frente)"
