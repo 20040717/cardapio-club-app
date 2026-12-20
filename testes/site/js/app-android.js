@@ -61,6 +61,16 @@
         zapEnviar: (numero, texto) => pedir('zapEnviar', { numero: String(numero || ''), texto: String(texto || '') }, 85, { ok: false, erro: 'demorou' }),
         zapMostrar: (numero, texto) => pedir('zapMostrar', { numero: String(numero || ''), texto: String(texto || '') }, 10, {})
       } : {}),
+      /* app 1.4.0+: o iFood da loja aqui dentro (20/12/2026, mesmos comandos do programa do computador + aceitar pelo cartão) */
+      ...(typeof A.ifoodAqui === 'function' && A.ifoodAqui() === true ? {
+        ifoodEstado: () => pedir('ifoodEstado', {}, 10, null),
+        ifoodEntrar: () => pedir('ifoodEntrar', {}, 10, {}),
+        ifoodSair: () => pedir('ifoodSair', {}, 10, {}),
+        ifoodPedidos: () => pedir('ifoodPedidos', {}, 10, []),
+        ifoodAbrir: id => pedir('ifoodAbrir', { id: String(id || '') }, 10, {}),
+        ifoodAceitar: (id, numero) => pedir('ifoodAceitar', { id: String(id || ''), numero: String(numero || '') }, 45, { ok: false, erro: 'demorou' }),
+        ifoodAjustes: o => pedir('ifoodAjustes', { ligado: !!(o && o.ligado), som: !!(o && o.som) }, 10, {})
+      } : {}),
       /* sem impressora escolhida = janela de impressão do Android, como sempre foi. Sem resposta do app = pode ter saído (dúvida) */
       imprimir: async (html, o = {}) => {
         if (!o.impressora) { A.imprimirHtml(html, o.nome || document.title || 'Cardápio Club'); return { ok: true }; }
