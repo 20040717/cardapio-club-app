@@ -257,7 +257,7 @@ if ($Etapa -eq 'limite') {
   function Registro { Get-ChildItem "$env:APPDATA" -Directory -Filter 'Card*pio Club' | ForEach-Object { Join-Path $_.FullName 'atualizacao.log' } | Where-Object { Test-Path $_ } | Select-Object -First 1 }
   function Volta($seg) { $t0 = Get-Date; do { Start-Sleep 5; $e = Cdp estado } while ($e.ponte -ne 'object' -and ((Get-Date) - $t0).TotalSeconds -lt $seg); [pscustomobject]@{ ok = ($e.ponte -eq 'object'); s = [int]((Get-Date) - $t0).TotalSeconds } }
   Instalar 'baixado\candidato\CardapioClub-Setup.exe' 'versão a testar'; AbrirComDepuracao
-  $l = Js "CardapioApp.procurar(true)"; $nr = "$(@($l | Where-Object { $_.nome -like 'rede:127.0.0.50*' })[0].nome)"
+  $l = @((Js "CardapioApp.procurar(true)").impressoras); $nr = "$(@($l | Where-Object { $_.nome -like 'rede:127.0.0.50*' })[0].nome)"
   Ok 'limite: acha a impressora da rede' ([bool]$nr) $nr
   $cup = "'<!doctype html><html><head><style>@page{size:80mm auto;margin:3mm}body{font:15px monospace}</style></head><body><h2>Pedido N</h2><p>1x Pizza</p></body></html>'"
   $imprime = { param($n, $pre) $a = (Papeis).Count; $r = Js "(async()=>{let n=0;for(let i=0;i<$n;i++){const x=await CardapioApp.imprimir($cup.replace('Pedido N','Pedido $pre'+i),{impressora:'$nr'});if(x&&x.ok)n++}return n})()"; Start-Sleep 3; [pscustomobject]@{ ok = $r; papeis = (Papeis).Count - $a } }
