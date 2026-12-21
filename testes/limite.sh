@@ -14,8 +14,8 @@ export CC_REDE_TESTE=1 CC_PORTA_REDE=9190 CC_DIR=$D
 node testes/falsa.cjs $D/rede > $D/falsa.log 2>&1 &
 Xvfb :99 -screen 0 1366x768x24 > /dev/null 2>&1 & export DISPLAY=:99; sleep 2
 "$EXE" --no-sandbox --remote-debugging-port=9222 > $D/programa.log 2>&1 & sleep 25
-NR=$(js "CardapioApp.procurar(true).then(l=>(l.find(x=>/^rede:127\.0\.0\.50/.test(x.nome))||{}).nome||'')" | tr -d '"')
-ok 'acha a impressora da rede' "$([ -n "$NR" ] && echo 1)" "$NR"
+NR=$(js "CardapioApp.procurar(true).then(r=>((r&&r.impressoras||[]).find(x=>/^rede:127\.0\.0\.50/.test(x.nome))||{}).nome||'')" | tr -d '"')
+ok 'acha a impressora da rede' "$([ -n "$NR" ] && echo 1)" "$NR"; [ -n "$NR" ] || { cat $D/falsa.log; exit 1; }
 CUP="'<!doctype html><html><head><style>@page{size:80mm auto;margin:3mm}body{font:15px monospace}</style></head><body><h2>Pedido N</h2><p>1x Pizza</p></body></html>'"
 imprime() { local a; a=$(papeis); local r; r=$(js "(async()=>{let n=0;for(let i=0;i<$1;i++){const x=await CardapioApp.imprimir($CUP.replace('Pedido N','Pedido $2'+i),{impressora:'$NR'});if(x&&x.ok)n++}return n})()"); sleep 3; echo "$r $(( $(papeis) - a ))"; }
 node testes/comer.cjs 500 > $D/comer.log 2>&1 & HOG=$!
