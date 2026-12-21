@@ -251,6 +251,37 @@ if ($Etapa -eq 'aberto') {
   $l = Registro; if ($l) { Write-Host '---- atualizacao.log ----'; Get-Content $l | Select-Object -Last 40 | Write-Host; Copy-Item $l "$FOTOS\atualizacao-2.log" }
 }
 
+if ($Etapa -eq 'limite') {
+  # 21/12/2026 (dono, 20/12: o computador ficou sem memória, o painel travou e os pedidos pararam de sair; "isso não pode ocorrer, mesmo com o
+  # computador no limite"). A memória fica quase toda ocupada, o painel trava e cai, e a impressão tem que continuar.
+  function Registro { Get-ChildItem "$env:APPDATA" -Directory -Filter 'Card*pio Club' | ForEach-Object { Join-Path $_.FullName 'atualizacao.log' } | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+  function Volta($seg) { $t0 = Get-Date; do { Start-Sleep 5; $e = Cdp estado } while ($e.ponte -ne 'object' -and ((Get-Date) - $t0).TotalSeconds -lt $seg); [pscustomobject]@{ ok = ($e.ponte -eq 'object'); s = [int]((Get-Date) - $t0).TotalSeconds } }
+  Instalar 'baixado\candidato\CardapioClub-Setup.exe' 'versão a testar'; AbrirComDepuracao
+  $l = Js "CardapioApp.procurar(true)"; $nr = "$(@($l | Where-Object { $_.nome -like 'rede:127.0.0.50*' })[0].nome)"
+  Ok 'limite: acha a impressora da rede' ([bool]$nr) $nr
+  $cup = "'<!doctype html><html><head><style>@page{size:80mm auto;margin:3mm}body{font:15px monospace}</style></head><body><h2>Pedido N</h2><p>1x Pizza</p></body></html>'"
+  $imprime = { param($n, $pre) $a = (Papeis).Count; $r = Js "(async()=>{let n=0;for(let i=0;i<$n;i++){const x=await CardapioApp.imprimir($cup.replace('Pedido N','Pedido $pre'+i),{impressora:'$nr'});if(x&&x.ok)n++}return n})()"; Start-Sleep 3; [pscustomobject]@{ ok = $r; papeis = (Papeis).Count - $a } }
+  $hog = Start-Process node -ArgumentList 'testes/comer.cjs', '500' -PassThru -NoNewWindow
+  for ($k = 0; $k -lt 120 -and -not (Test-Path C:\cc\comeu.txt); $k++) { Start-Sleep 2 }
+  $livre = [math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
+  Ok 'limite: memória do computador quase toda ocupada' ($livre -lt 1500) "livre $livre MB · $(Get-Content C:\cc\comeu.txt -ErrorAction SilentlyContinue)"
+  $r = & $imprime 20 'L'; Ok 'limite: 20 pedidos seguidos saem, 1 vez cada' ($r.ok -eq 20 -and $r.papeis -eq 20) "ok=$($r.ok) papéis=$($r.papeis)"
+  # painel travado (laço sem fim), com a janela escondida na bandeja como na loja: ninguém mexe nela
+  FecharNoX; Js "setTimeout(()=>{for(;;){}},300),1" | Out-Null; Start-Sleep 2
+  $v = Volta 180; Ok 'limite: painel travado e escondido volta sozinho' $v.ok "$($v.s) s"
+  $r = & $imprime 5 'T'; Ok 'limite: depois de travar, imprime de novo' ($r.ok -eq 5 -and $r.papeis -eq 5) "ok=$($r.ok) papéis=$($r.papeis)"
+  # painel derrubado (o Windows tira a página quando falta memória)
+  Cdp cair | Out-Null; $v = Volta 90; Ok 'limite: painel derrubado volta sozinho' $v.ok "$($v.s) s"
+  $r = & $imprime 5 'C'; Ok 'limite: depois de cair, imprime de novo' ($r.ok -eq 5 -and $r.papeis -eq 5) "ok=$($r.ok) papéis=$($r.papeis)"
+  # as duas coisas juntas, 3 vezes seguidas
+  $tudo = $true; foreach ($i in 1..3) { Js "setTimeout(()=>{for(;;){}},300),1" | Out-Null; $v = Volta 180; $r = & $imprime 3 "R$i"; if (-not $v.ok -or $r.papeis -ne 3) { $tudo = $false } }
+  Ok 'limite: travou 3 vezes seguidas e voltou todas, imprimindo' $tudo
+  Ok 'limite: programa aberto, 1 só' ((Principais).Count -eq 1) "$((Principais).Count) abertos"
+  Stop-Process -Id $hog.Id -Force -ErrorAction SilentlyContinue
+  $g = Registro; if ($g) { $t = Get-Content $g -Raw; Ok 'limite: o registro conta o que houve' ($t -match 'painel ficou 45 s sem responder|painel seguiu travado' -and $t -match 'o painel caiu') ''; Copy-Item $g "$FOTOS\atualizacao-limite.log"; Write-Host '---- atualizacao.log ----'; Get-Content $g | Select-Object -Last 30 | Write-Host }
+  FotoTela '08-limite'
+}
+
 # ---------- resumo ----------
 $falhas = @($RES | Where-Object { -not $_.ok })
 $md = "### $($os.Caption) (build $($os.BuildNumber)) — etapa $Etapa`n`n| | Teste | Detalhe |`n|---|---|---|`n" + (($RES | ForEach-Object { "| $(if ($_.ok) { '✅' } else { '❌' }) | $($_.teste) | $(($_.detalhe -replace '\|', '/')) |" }) -join "`n")
