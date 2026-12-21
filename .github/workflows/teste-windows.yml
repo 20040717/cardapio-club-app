@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       versao: { description: "versão a testar (a tag é teste-<versão>)", required: true, default: "1.1.1" }
-      etapas: { description: "lista JSON: instalar, subir, aberto, noar", required: true, default: '["instalar","subir","aberto"]' }
+      etapas: { description: "lista JSON: instalar, subir, aberto, limite, noar", required: true, default: '["instalar","subir","aberto"]' }
 permissions: { contents: read }
 jobs:
   windows:
