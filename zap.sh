@@ -36,6 +36,15 @@ ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do do
 R=$(cdp zap "(()=>{const q=s=>document.querySelector(s);return [q('[aria-label=\"Chamada de vídeo\"]').offsetParent===null, q('[aria-label=\"Ligação de voz\"]').offsetParent===null, q('[aria-label=\"Pesquisar\"]').offsetParent!==null, Math.round(q('#nome').getBoundingClientRect().width)>100, getComputedStyle(q('._x9a')).paddingLeft]})()")
 ok "topo da conversa: sem ligação e vídeo, o nome cabe; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,"6px"')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
+# como o app oficial (dono, 23/12/2026): na conversa some o topo do app e o topo do WhatsApp ganha a seta de voltar
+fechar() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | grep -c 'text="Fechar"'; }
+ok "conversa: sem o topo do app (só o do WhatsApp)" "$(tem "$(fechar)" '^0$')" "$(fechar)"
+R=$(cdp zap "(()=>{const v=document.querySelector('#main header #cc-voltar');return [!!v, v&&v.offsetParent!==null, v&&Math.round(v.getBoundingClientRect().left)<30]})()")
+ok "seta de voltar no começo do topo da conversa" "$(tem "$R" 'true,true,true')" "$R"
+cdp zap "(document.querySelector('#cc-voltar').click(), 1)" >/dev/null; sleep 2
+R=$(cdp zap "[!!document.querySelector('#main'), document.documentElement.className]"); ok "a seta volta para a lista" "$(tem "$R" 'false,"cc-cel"')" "$R"
+ok "e o topo do app volta (Fechar)" "$(tem "$(fechar)" '^[1-9]')" "$(fechar)"
+cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 3
 adb shell input keyevent KEYCODE_BACK; sleep 3; R=$(cdp zap "[!!document.querySelector('#main'), document.documentElement.className]"); ok "voltar: volta para a lista" "$(tem "$R" 'false,"cc-cel"')" "$R"
 ok "e a tela segue aberta" "$(tem "$(frente)" ZapTela)" "$(frente)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; ok "voltar de novo: fecha" "$(tem "$(frente)" MainActivity)" "$(frente)"
