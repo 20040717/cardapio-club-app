@@ -37,6 +37,13 @@ ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do do
 R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),W=innerWidth;return [q('#video').offsetParent===null, q('#voz').offsetParent===null, q('#menu').getBoundingClientRect().right<=W, Math.round(q('#main').getBoundingClientRect().width)<=W, q('[role=tooltip]').offsetParent===null, getComputedStyle(q('._x9a')).paddingLeft]})()")
 ok "topo da conversa cabe (sem ligação e vídeo, sem a dica por cima); conversa da largura da tela; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,true,"6px"')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
+R=$(cdp zap "(()=>{const a=document.activeElement;return [!!(a&&a.isContentEditable), document.querySelector('#main [contenteditable]').innerText]})()")
+ok "ao entrar na conversa o teclado não abre sozinho (cursor fora da caixa; texto intacto)" "$(tem "$R" '^\[false,"oi"\]$')" "$R"
+cdp zap "(()=>{const r=document.querySelector('#foto').getBoundingClientRect();document.querySelector('#foto').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));return 1})()" >/dev/null; sleep 1; foto 2d-foto
+R=$(cdp zap "(()=>{const f=document.querySelector('#cc-foto');if(!f)return 'sem';const r=f.getBoundingClientRect();return [Math.round(r.width)===innerWidth, Math.round(r.height)===innerHeight]})()")
+ok "tocar na foto do cliente abre em tela cheia" "$(tem "$R" 'true,true')" "$R"
+adb shell input keyevent KEYCODE_BACK; sleep 2; R=$(cdp zap "[!!document.querySelector('#cc-foto'), !!document.querySelector('#main')]")
+ok "voltar fecha a foto e continua na conversa" "$(tem "$R" 'false,true')" "$R"
 # como o app oficial (dono, 23/12/2026): na conversa some o topo do app e o topo do WhatsApp ganha a seta de voltar
 fechar() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | grep -c 'text="Fechar"'; }
 ok "conversa: sem o topo do app (só o do WhatsApp)" "$(tem "$(fechar)" '^0$')" "$(fechar)"
