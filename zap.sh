@@ -43,11 +43,10 @@ ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do do
 R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),W=innerWidth;return [q('#video').offsetParent===null, q('#voz').offsetParent===null, q('#menu').getBoundingClientRect().right<=W, Math.round(q('#main').getBoundingClientRect().width)<=W, q('[role=tooltip]').offsetParent===null, getComputedStyle(q('._x9a')).paddingLeft]})()")
 ok "topo da conversa cabe (sem ligação e vídeo, sem a dica por cima); conversa da largura da tela; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,true,"6px"')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
-R=$(cdp zap "(()=>{const a=document.activeElement;return [!!(a&&a.isContentEditable), document.querySelector('#main [contenteditable]').innerText]})()")
-ok "ao entrar na conversa o teclado não abre sozinho (cursor fora da caixa; texto intacto)" "$(tem "$R" '^\[false,"oi"\]$')" "$R"
-sleep 3; R=$(cdp zap "!!(document.activeElement&&document.activeElement.isContentEditable)"); ok "nem quando as mensagens terminam de carregar" "$(tem "$R" '^false$')" "$R"
-R=$(cdp zap "(()=>{const c=document.querySelector('#main [contenteditable]');c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));c.focus();const r=document.activeElement===c;c.blur();return r})()")
-ok "tocar na caixa abre o teclado normal" "$(tem "$R" '^true$')" "$R"
+sleep 3; R=$(cdp zap "[document.querySelector('#main footer [contenteditable]').getAttribute('inputmode'), window.focos, document.querySelector('#main [contenteditable]').innerText]")
+ok "teclado não abre sozinho, nem depois de carregar, e sem briga pelo cursor (travou o celular do dono)" "$(tem "$R" '^\["none",[1-4],"oi"\]$')" "$R"
+R=$(cdp zap "(()=>{const c=document.querySelector('#main footer [contenteditable]');c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return c.getAttribute('inputmode')})()")
+ok "tocar na caixa libera o teclado" "$(tem "$R" '^null$')" "$R"
 toque '#foto'; sleep 1; foto 2d-foto
 R=$(cdp zap "(()=>{const f=document.querySelector('#cc-foto'),H=document.documentElement;if(!f)return 'sem';const r=f.getBoundingClientRect();return [Math.abs(r.width-H.clientWidth)<=2, Math.abs(r.height-H.clientHeight)<=2, Math.round(r.width), Math.round(r.height), H.clientWidth, H.clientHeight]})()")
 ok "tocar na foto do cliente abre em tela cheia" "$(tem "$R" 'true,true')" "$R"

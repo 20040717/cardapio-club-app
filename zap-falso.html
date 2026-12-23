@@ -16,6 +16,8 @@ function conversa(tel, txt) { setTimeout(() => {
     + [0,1,2,3].map(i => '<div role=row><div class="_x9a _x9b" style="padding:0 63px;display:flex;justify-content:' + (i % 2 ? 'flex-start' : 'flex-end') + '"><div ' + (i ? '' : 'id=balao ') + 'style="min-width:300px">Ligação de voz</div></div></div>').join('') + '<footer><div contenteditable="true"></div><button aria-label="Send">&gt;</button></footer></div>';
   const c = conv.querySelector('[contenteditable]'); c.innerText = txt; c.focus();      /* o de verdade põe o cursor na caixa ao abrir */
   setTimeout(() => { if (c.isConnected) c.focus(); }, 2800);                                /* e de novo quando as mensagens terminam de carregar */
+  /* 23/12/2026: o de verdade devolve o cursor quando alguém tira (a briga travou o celular do dono): conta os focos */
+  window.focos = 0; c.addEventListener('focus', () => window.focos++); c.addEventListener('blur', () => setTimeout(() => { if (c.isConnected && window.focos < 500) c.focus(); }, 0));
   conv.querySelector('footer button').onclick = () => { G.enviados = JSON.stringify([...enviados(), [tel, c.innerText]]); setTimeout(() => { c.textContent = ''; }, 150); }; }, 400); }
 document.addEventListener('click', e => { const a = e.target.closest('a[href*="wa.me"]'); if (!a) return; e.preventDefault(); if (G.lento) return; const u = new URL(a.href); conversa(u.pathname.slice(1), u.searchParams.get('text')); });
 const q = new URLSearchParams(location.search);
