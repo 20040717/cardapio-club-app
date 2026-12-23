@@ -33,8 +33,8 @@ R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect
 ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",3[45][0-9],true')" "$R"
 R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRect();return [b.left>=0&&b.right<=innerWidth, document.querySelector('#trilho').offsetParent===null, document.documentElement.scrollWidth]})()")
 ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do dono 23/12)" "$(tem "$R" 'true,true,360')" "$R"
-R=$(cdp zap "(()=>{const q=s=>document.querySelector(s);return [q('[aria-label=\"Chamada de vídeo\"]').offsetParent===null, q('[aria-label=\"Ligação de voz\"]').offsetParent===null, q('[aria-label=\"Pesquisar\"]').offsetParent!==null, Math.round(q('#nome').getBoundingClientRect().width)>100, getComputedStyle(q('._x9a')).paddingLeft]})()")
-ok "topo da conversa: sem ligação e vídeo, o nome cabe; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,"6px"')" "$R"
+R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),W=innerWidth;return [q('#video').offsetParent===null, q('#voz').offsetParent===null, q('#menu').getBoundingClientRect().right<=W, Math.round(q('#main').getBoundingClientRect().width)<=W, q('[role=tooltip]').offsetParent===null, getComputedStyle(q('._x9a')).paddingLeft]})()")
+ok "topo da conversa cabe (sem ligação e vídeo, sem a dica por cima); conversa da largura da tela; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,true,"6px"')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
 # como o app oficial (dono, 23/12/2026): na conversa some o topo do app e o topo do WhatsApp ganha a seta de voltar
 fechar() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | grep -c 'text="Fechar"'; }
