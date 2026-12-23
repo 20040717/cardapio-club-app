@@ -26,6 +26,11 @@ cdp painel "__z('zapEntrar')" >/dev/null; sleep 7; foto 2b-lista
 R=$(cdp zap "(()=>{const s=document.querySelector('#side').getBoundingClientRect();return [document.documentElement.className, innerWidth, Math.round(s.width), document.documentElement.scrollWidth]})()")
 ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel",360,3[45][0-9],360')" "$R"
 LISTA=$(cdp zap "innerHeight")
+toque() { cdp zap "(()=>{const r=document.querySelector('$1').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,el=document.elementFromPoint(x,y);for(const t of ['pointerdown','mousedown','pointerup','mouseup'])el.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:y}));el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y}));return 1})()" >/dev/null; }
+toque '#avlista'; sleep 1; R=$(cdp zap "[!!document.querySelector('#cc-foto'), window.abriuLinha||0]"); foto 2a-foto-lista
+ok "lista: tocar na foto do cliente abre em tela cheia (sem abrir a conversa)" "$(tem "$R" '^\[true,0\]$')" "$R"
+adb shell input keyevent KEYCODE_BACK; sleep 2; R=$(cdp zap "!!document.querySelector('#cc-foto')")
+ok "lista: voltar fecha só a foto (a tela segue aberta)" "$( [ "$R" = false ] && tem "$(frente)" ZapTela || echo 0)" "$R $(frente)"
 R=$(cdp zap "[document.querySelector('#trilho').offsetParent===null, document.querySelector('#divisa').offsetParent===null, getComputedStyle(document.querySelector('#camada')).borderLeftColor, document.querySelector('meta[name=viewport]').content]")
 ok "sem a barra de ícones nem as linhas por cima; sem zoom" "$(tem "$R" 'true,true,"rgba\(0, 0, 0, 0\)","width=device-width,initial-scale=1,maximum-scale=1"')" "$R"
 cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 0.9
@@ -40,7 +45,10 @@ ok "topo da conversa cabe (sem ligação e vídeo, sem a dica por cima); convers
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
 R=$(cdp zap "(()=>{const a=document.activeElement;return [!!(a&&a.isContentEditable), document.querySelector('#main [contenteditable]').innerText]})()")
 ok "ao entrar na conversa o teclado não abre sozinho (cursor fora da caixa; texto intacto)" "$(tem "$R" '^\[false,"oi"\]$')" "$R"
-cdp zap "(()=>{const r=document.querySelector('#foto').getBoundingClientRect();document.querySelector('#foto').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));return 1})()" >/dev/null; sleep 1; foto 2d-foto
+sleep 3; R=$(cdp zap "!!(document.activeElement&&document.activeElement.isContentEditable)"); ok "nem quando as mensagens terminam de carregar" "$(tem "$R" '^false$')" "$R"
+R=$(cdp zap "(()=>{const c=document.querySelector('#main [contenteditable]');c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));c.focus();const r=document.activeElement===c;c.blur();return r})()")
+ok "tocar na caixa abre o teclado normal" "$(tem "$R" '^true$')" "$R"
+toque '#foto'; sleep 1; foto 2d-foto
 R=$(cdp zap "(()=>{const f=document.querySelector('#cc-foto'),H=document.documentElement;if(!f)return 'sem';const r=f.getBoundingClientRect();return [Math.abs(r.width-H.clientWidth)<=2, Math.abs(r.height-H.clientHeight)<=2, Math.round(r.width), Math.round(r.height), H.clientWidth, H.clientHeight]})()")
 ok "tocar na foto do cliente abre em tela cheia" "$(tem "$R" 'true,true')" "$R"
 adb shell input keyevent KEYCODE_BACK; sleep 2; R=$(cdp zap "[!!document.querySelector('#cc-foto'), !!document.querySelector('#main')]")
