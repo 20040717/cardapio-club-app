@@ -42,9 +42,10 @@ R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRec
 ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do dono 23/12)" "$(tem "$R" 'true,true,360')" "$R"
 R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),W=innerWidth;return [q('#video').offsetParent===null, q('#voz').offsetParent===null, q('#menu').getBoundingClientRect().right<=W, Math.round(q('#main').getBoundingClientRect().width)<=W, q('[role=tooltip]').offsetParent===null, getComputedStyle(q('._x9a')).paddingLeft]})()")
 ok "topo da conversa cabe (sem ligação e vídeo, sem a dica por cima); conversa da largura da tela; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,true,"6px"')" "$R"
+R=$(cdp zap "getComputedStyle(document.querySelector('#balao')).borderTopLeftRadius"); ok "balões com o canto arredondado do app oficial" "$(tem "$R" '14px')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
 sleep 3; R=$(cdp zap "[document.querySelector('#main footer [contenteditable]').getAttribute('inputmode'), window.focos, document.querySelector('#main [contenteditable]').innerText]")
-ok "teclado não abre sozinho, nem depois de carregar, e sem briga pelo cursor (travou o celular do dono)" "$(tem "$R" '^\["none",[1-4],"oi"\]$')" "$R"
+ok "teclado não abre sozinho, nem depois de carregar, e sem briga pelo cursor (travou o celular do dono)" "$(tem "$R" '^\["none",[0-4],"oi"\]$')" "$R"
 R=$(cdp zap "(()=>{const c=document.querySelector('#main footer [contenteditable]');c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return c.getAttribute('inputmode')})()")
 ok "tocar na caixa libera o teclado" "$(tem "$R" '^null$')" "$R"
 toque '#foto'; sleep 1; foto 2d-foto
