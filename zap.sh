@@ -25,13 +25,17 @@ R=$(cdp painel "window.__n||0"); ok "o painel foi avisado" "$(tem "$R" '^[1-9]')
 cdp painel "__z('zapEntrar')" >/dev/null; sleep 7; foto 2b-lista
 R=$(cdp zap "(()=>{const s=document.querySelector('#side').getBoundingClientRect();return [document.documentElement.className, innerWidth, Math.round(s.width), document.documentElement.scrollWidth]})()")
 ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel",360,3[45][0-9],360')" "$R"
-R=$(cdp zap "[document.querySelector('#trilho').offsetParent===null, document.querySelector('#divisa').offsetParent===null, document.querySelector('meta[name=viewport]').content]")
-ok "sem a barra de ícones nem a linha divisória; sem zoom" "$(tem "$R" 'true,true,"width=device-width,initial-scale=1,maximum-scale=1"')" "$R"
-cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 4; foto 2c-conversa
+R=$(cdp zap "[document.querySelector('#trilho').offsetParent===null, document.querySelector('#divisa').offsetParent===null, getComputedStyle(document.querySelector('#camada')).borderLeftColor, document.querySelector('meta[name=viewport]').content]")
+ok "sem a barra de ícones nem as linhas por cima; sem zoom" "$(tem "$R" 'true,true,"rgba\(0, 0, 0, 0\)","width=device-width,initial-scale=1,maximum-scale=1"')" "$R"
+cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 0.9
+R=$(cdp zap "document.documentElement.className"); ok "a conversa aparece na hora (sem esperar a volta de 1,5 s)" "$(tem "$R" 'cc-conversa')" "$R"; sleep 3; foto 2c-conversa
 R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect(),s=document.querySelector('#side');return [document.documentElement.className, Math.round(m.width), s.offsetParent===null]})()")
 ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",3[45][0-9],true')" "$R"
 R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRect();return [b.left>=0&&b.right<=innerWidth, document.querySelector('#trilho').offsetParent===null, document.documentElement.scrollWidth]})()")
 ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do dono 23/12)" "$(tem "$R" 'true,true,360')" "$R"
+R=$(cdp zap "(()=>{const q=s=>document.querySelector(s);return [q('[aria-label=\"Chamada de vídeo\"]').offsetParent===null, q('[aria-label=\"Ligação de voz\"]').offsetParent===null, q('[aria-label=\"Pesquisar\"]').offsetParent!==null, Math.round(q('#nome').getBoundingClientRect().width)>100, getComputedStyle(q('._x9a')).paddingLeft]})()")
+ok "topo da conversa: sem ligação e vídeo, o nome cabe; balões sem a margem de computador" "$(tem "$R" 'true,true,true,true,"6px"')" "$R"
+ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
 adb shell input keyevent KEYCODE_BACK; sleep 3; R=$(cdp zap "[!!document.querySelector('#main'), document.documentElement.className]"); ok "voltar: volta para a lista" "$(tem "$R" 'false,"cc-cel"')" "$R"
 ok "e a tela segue aberta" "$(tem "$(frente)" ZapTela)" "$(frente)"
 adb shell input keyevent KEYCODE_BACK; sleep 3; ok "voltar de novo: fecha" "$(tem "$(frente)" MainActivity)" "$(frente)"
