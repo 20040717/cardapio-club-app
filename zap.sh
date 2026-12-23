@@ -28,7 +28,8 @@ ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel
 R=$(cdp zap "[document.querySelector('#trilho').offsetParent===null, document.querySelector('#divisa').offsetParent===null, getComputedStyle(document.querySelector('#camada')).borderLeftColor, document.querySelector('meta[name=viewport]').content]")
 ok "sem a barra de ícones nem as linhas por cima; sem zoom" "$(tem "$R" 'true,true,"rgba\(0, 0, 0, 0\)","width=device-width,initial-scale=1,maximum-scale=1"')" "$R"
 cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 0.9
-R=$(cdp zap "document.documentElement.className"); ok "a conversa aparece na hora (sem esperar a volta de 1,5 s)" "$(tem "$R" 'cc-conversa')" "$R"; sleep 3; foto 2c-conversa
+R=$(cdp zap "[document.documentElement.className, !!document.getElementById('cc-voltar'), getComputedStyle(document.querySelector('._x9a')).paddingLeft, Math.round(document.querySelector('#main').getBoundingClientRect().width)<=innerWidth]")
+ok "a conversa entra pronta na hora (seta, margem, largura), sem esperar a volta do app" "$(tem "$R" 'cc-conversa",true,"6px",true')" "$R"; sleep 3; foto 2c-conversa
 R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect(),s=document.querySelector('#side');return [document.documentElement.className, Math.round(m.width), s.offsetParent===null]})()")
 ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",3[45][0-9],true')" "$R"
 R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRect();return [b.left>=0&&b.right<=innerWidth, document.querySelector('#trilho').offsetParent===null, document.documentElement.scrollWidth]})()")
