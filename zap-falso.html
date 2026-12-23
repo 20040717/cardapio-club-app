@@ -5,11 +5,12 @@ const enviados = () => JSON.parse(G.enviados || '[]');
 function entrada() { el('<div data-ref="x"><canvas aria-label="Scan this QR code"></canvas></div><button id=num>Log in with phone number</button>');
   num.onclick = () => { el('<p>Enter phone number</p><input id=tel aria-label="Type your phone number"><button id=prox>Next</button>'); prox.onclick = () => { el('<p id=cod>ABCD-1234</p><button id=vale>Log in with phone number</button>'); vale.onclick = () => { G.logado = 1; lista(); }; }; }; }
 /* duas colunas como o de verdade (largura mínima de computador): a lista à esquerda, a conversa à direita; Esc fecha a conversa */
-function lista() { el('<div id=app style="display:flex;min-width:900px;height:100vh"><div style="width:30%;min-width:300px"><div id="side">busca</div><div id="pane-side">conversas</div></div><div style="flex:1;display:flex"><div id=conv style="flex:1"></div></div></div>'); }
+/* 23/12/2026: como o de verdade, barra de ícones à esquerda (#trilho) e a linha divisória por cima (#divisa) */
+function lista() { el('<div id=app style="display:flex;min-width:900px;height:100vh;position:relative"><header id=trilho style="width:64px;flex:none">icones</header><div style="width:30%;min-width:300px"><div id="side">busca</div><div id="pane-side">conversas</div></div><div id=divisa style="position:absolute;left:340px;top:0;width:2px;height:100%;background:#888"></div><div style="flex:1;display:flex"><div id=conv style="flex:1"></div></div></div>'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && window.conv) conv.innerHTML = ''; });
 function conversa(tel, txt) { setTimeout(() => {
   if (/0000$/.test(tel)) { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = 'The phone number isn\u2019t on WhatsApp.<button>OK</button>'; document.body.append(d); d.lastChild.onclick = () => d.remove(); return; }
-  conv.innerHTML = '<div id=main><footer><div contenteditable="true"></div><button aria-label="Send">&gt;</button></footer></div>';
+  conv.innerHTML = '<div id=main><div class=message-out style="padding:0 63px;display:flex;justify-content:flex-end"><div id=balao style="min-width:300px">Ligação de voz</div></div><footer><div contenteditable="true"></div><button aria-label="Send">&gt;</button></footer></div>';
   const c = conv.querySelector('[contenteditable]'); c.innerText = txt;
   conv.querySelector('button').onclick = () => { G.enviados = JSON.stringify([...enviados(), [tel, c.innerText]]); setTimeout(() => { c.textContent = ''; }, 150); }; }, 400); }
 document.addEventListener('click', e => { const a = e.target.closest('a[href*="wa.me"]'); if (!a) return; e.preventDefault(); if (G.lento) return; const u = new URL(a.href); conversa(u.pathname.slice(1), u.searchParams.get('text')); });
