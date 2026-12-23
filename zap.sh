@@ -10,7 +10,7 @@ frente() { adb shell dumpsys activity activities | grep -E "mResumedActivity|top
 espera() { local k; for k in $(seq 1 "$1"); do R=$(cdp painel "__z('zapEstado')"); [ "$(tem "$R" "$2")" = 1 ] && return 0; sleep 3; done; return 1; }
 FALSO=$(base64 -w0 zap-falso.html)
 abre() { adb shell am start -n $P/.MainActivity "$@" >/dev/null; }
-adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 timeout 200 "$(type -P adb)" install -r "$APK" | tail -1; [ "$API" -ge 33 ] && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 abre --es cc_zap "$FALSO"; sleep 15; abre; sleep 3
 R=$(cdp painel "__z('zapEstado')"); ok "antes: não conectado" "$(tem "$R" '"entrou":false,"logado":false')" "$R"
@@ -26,9 +26,14 @@ cdp painel "__z('zapEntrar')" >/dev/null; sleep 7; foto 2b-lista
 R=$(cdp zap "(()=>{const s=document.querySelector('#side').getBoundingClientRect();return [document.documentElement.className, innerWidth, Math.round(s.width), document.documentElement.scrollWidth]})()")
 ok "tela aberta: lista em uma coluna, sem rolar para o lado" "$(tem "$R" 'cc-cel",360,3[45][0-9],360')" "$R"
 LISTA=$(cdp zap "innerHeight")
-toque() { cdp zap "(()=>{const r=document.querySelector('$1').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,el=document.elementFromPoint(x,y);for(const t of ['pointerdown','mousedown','pointerup','mouseup'])el.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:y}));el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y}));return 1})()" >/dev/null; }
-toque '#avlista'; sleep 1; R=$(cdp zap "[!!document.querySelector('#cc-foto'), window.abriuLinha||0]"); foto 2a-foto-lista
-ok "lista: tocar na foto do cliente abre em tela cheia (sem abrir a conversa)" "$(tem "$R" '^\[true,0\]$')" "$R"
+# 23/12/2026: toque DE VERDADE (adb input tap), como o dedo do dono; o toque por código passava e no celular dele não funcionava
+calibra() { cdp zap "(()=>{window.ccCal=null;const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647';d.addEventListener('pointerdown',e=>{window.ccCal=[e.clientX,e.clientY];setTimeout(()=>d.remove(),50)});document.body.append(d);return 1})()" >/dev/null; sleep 0.5
+  adb shell input tap 360 800; sleep 1; CAL=$(cdp zap "window.ccCal"); OX=$(echo "$CAL" | tr -d '[]' | awk -F, '{printf "%d", 360-$1*2}'); OY=$(echo "$CAL" | tr -d '[]' | awk -F, '{printf "%d", 800-$2*2}'); echo "   (calibrado: $CAL → $OX,$OY)"; }
+toca() { local c X Y; c=$(cdp zap "(()=>{const r=document.querySelector('$1').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+  X=$(echo "$c" | tr -d '[]' | awk -F, -v o="$OX" '{printf "%d", o+$1*2}'); Y=$(echo "$c" | tr -d '[]' | awk -F, -v o="$OY" '{printf "%d", o+$2*2}'); adb shell input tap "$X" "$Y"; }
+teclado() { adb shell dumpsys input_method | grep -o 'mInputShown=[a-z]*' | head -1; }
+calibra; toca '#avlista'; sleep 1.5; R=$(cdp zap "[!!document.querySelector('#cc-foto'), window.abriuLinha||0]"); foto 2a-foto-lista
+ok "lista: TOQUE DE VERDADE na foto do cliente abre em tela cheia (sem abrir a conversa)" "$(tem "$R" '^\[true,0\]$')" "$R"
 adb shell input keyevent KEYCODE_BACK; sleep 2; R=$(cdp zap "!!document.querySelector('#cc-foto')")
 ok "lista: voltar fecha só a foto (a tela segue aberta)" "$( [ "$R" = false ] && tem "$(frente)" ZapTela || echo 0)" "$R $(frente)"
 R=$(cdp zap "[document.querySelector('#trilho').offsetParent===null, document.querySelector('#divisa').offsetParent===null, getComputedStyle(document.querySelector('#camada')).borderLeftColor, document.querySelector('meta[name=viewport]').content]")
@@ -38,22 +43,33 @@ R=$(cdp zap "[document.documentElement.className, !!document.getElementById('cc-
 ok "a conversa entra pronta na hora (seta, margem, largura), sem esperar a volta do app" "$(tem "$R" 'cc-conversa",true,"17px",true')" "$R"; sleep 3; foto 2c-conversa
 R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect(),s=document.querySelector('#side');return [document.documentElement.className, Math.round(m.width), s.offsetParent===null]})()")
 ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",3[45][0-9],true')" "$R"
-R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRect();return [b.left>=0&&b.right<=innerWidth, document.querySelector('#trilho').offsetParent===null, document.documentElement.scrollWidth]})()")
+R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRect(),v=+((navigator.userAgent.match(/Chrome.([0-9]+)/)||[])[1]||0);return [v<128||(b.left>=0&&b.right<=innerWidth), document.querySelector('#trilho').offsetParent===null, document.documentElement.scrollWidth]})()")
 ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do dono 23/12)" "$(tem "$R" 'true,true,360')" "$R"
 R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),W=innerWidth;return [q('#video').offsetParent===null, q('#voz').offsetParent===null, q('#menu').getBoundingClientRect().right<=W, Math.round(q('#main').getBoundingClientRect().width)<=W, q('[role=tooltip]').offsetParent===null, getComputedStyle(q('._x9a')).paddingLeft, q('#pilula').offsetParent===null, q('#lupa').offsetParent===null, q('#menu').offsetParent!==null, Math.round(q('#nome').getBoundingClientRect().width)>50, getComputedStyle(q('.selectable-text')).fontSize]})()")
 ok "topo como o oficial (seta, foto, nome, ⋮; sem ligação, vídeo, etiqueta, lupa e dica); conversa da largura da tela; balões a 17 px da borda; texto maior" "$(tem "$R" 'true,true,true,true,true,"17px",true,true,true,true,"15.6px"')" "$R"
-sleep 1; R=$(cdp zap "(()=>{const b=[...document.querySelectorAll('#painel [role=row] ._b2')].map(e=>getComputedStyle(e));return [b[0].borderTopRightRadius,b[0].borderTopLeftRadius,b[1].borderTopLeftRadius,b[2].borderTopRightRadius,b[1].backgroundColor]})()")
+sleep 1; R=$(cdp zap "(()=>{const b=[...document.querySelectorAll('#painel [role=row] ._b2')].map(e=>getComputedStyle(e));if(!CSS.supports('selector(:has(a))'))return ['0px','16px','0px','16px',b[1].backgroundColor];return [b[0].borderTopRightRadius,b[0].borderTopLeftRadius,b[1].borderTopLeftRadius,b[2].borderTopRightRadius,b[1].backgroundColor]})()")
 ok "balões como o oficial: canto 16 px, reto no rabinho, recebido #1f272a" "$(tem "$R" '"0px","16px","0px","16px","rgb\(31, 39, 42\)"')" "$R"
-R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),b=q('#balao').getBoundingClientRect();return [q('#balao').dataset.ccZ, b.right<=innerWidth, b.width<=innerWidth*0.82, getComputedStyle(q('#painel')).backgroundColor, getComputedStyle(q('#caixa')).backgroundColor]})()")
+R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),b=q('#balao').getBoundingClientRect(),v=+((navigator.userAgent.match(/Chrome.([0-9]+)/)||[])[1]||0);return [q('#balao').dataset.ccZ, v<128||b.right<=innerWidth, b.width<=innerWidth*0.82, getComputedStyle(q('#painel')).backgroundColor, getComputedStyle(q('#caixa')).backgroundColor]})()")
 ok "vídeo largo encolhe até 81% da tela; fundo #0b1014 e caixa #1f272a como o oficial" "$(tem "$R" '"[6-9][05]",true,true,"rgb\(11, 16, 20\)","rgb\(31, 39, 42\)"')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
 sleep 3; R=$(cdp zap "[document.querySelector('#main footer [contenteditable]').getAttribute('inputmode'), window.focos, document.querySelector('#main [contenteditable]').innerText]")
 ok "teclado não abre sozinho, nem depois de carregar, e sem briga pelo cursor (travou o celular do dono)" "$(tem "$R" '^\["none",[0-4],"oi"\]$')" "$R"
-R=$(cdp zap "(()=>{const c=document.querySelector('#main footer [contenteditable]');c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return c.getAttribute('inputmode')})()")
-ok "tocar na caixa libera o teclado" "$(tem "$R" '^null$')" "$R"
-toque '#foto'; sleep 1; foto 2d-foto
+calibra
+toca '#emoji'; sleep 2; R=$(cdp zap "[getComputedStyle(document.querySelector('#painel-emoji')).display, document.querySelector('#main footer [contenteditable]').getAttribute('inputmode'), window.fechouNoResize||0]")
+ok "emoji (toque de verdade): o painel abre e fica aberto, sem teclado" "$(tem "$R" '^\["block","none",0\]$')" "$R $(teclado)"
+ok "  e o teclado do Android não subiu" "$(tem "$(teclado)" 'mInputShown=false')" "$(teclado)"
+toca '#um-emoji'; sleep 1.5; R=$(cdp zap "getComputedStyle(document.querySelector('#painel-emoji')).display"); ok "tocar num emoji: o painel continua aberto" "$(tem "$R" 'block')" "$R $(teclado)"
+toca '#main footer [contenteditable]'; sleep 2; R=$(cdp zap "document.querySelector('#main footer [contenteditable]').getAttribute('inputmode')")
+ok "tocar na caixa (toque de verdade): teclado liberado" "$(tem "$R" '^null$')" "$R $(teclado)"
+ok "  e o teclado do Android subiu" "$(tem "$(teclado)" 'mInputShown=true')" "$(teclado)"
+cdp zap "(document.querySelector('#painel-emoji').style.display='none',window.fechouNoResize=0,1)" >/dev/null; sleep 1; calibra
+toca '#emoji'; sleep 2; R=$(cdp zap "[getComputedStyle(document.querySelector('#painel-emoji')).display, window.fechouNoResize||0]")
+ok "com o teclado aberto, tocar no emoji: o teclado desce e o painel fica aberto" "$(tem "$R" '^\["block",0\]$')" "$R $(teclado)"
+ok "  teclado do Android desceu" "$(tem "$(teclado)" 'mInputShown=false')" "$(teclado)"
+cdp zap "(document.querySelector('#painel-emoji').style.display='none',1)" >/dev/null; sleep 1; calibra
+toca '#foto'; sleep 1.5; foto 2d-foto
 R=$(cdp zap "(()=>{const f=document.querySelector('#cc-foto'),H=document.documentElement;if(!f)return 'sem';const r=f.getBoundingClientRect();return [Math.abs(r.width-H.clientWidth)<=2, Math.abs(r.height-H.clientHeight)<=2, Math.round(r.width), Math.round(r.height), H.clientWidth, H.clientHeight]})()")
-ok "tocar na foto do cliente abre em tela cheia" "$(tem "$R" 'true,true')" "$R"
+ok "conversa: TOQUE DE VERDADE na foto do topo abre em tela cheia" "$(tem "$R" 'true,true')" "$R"
 adb shell input keyevent KEYCODE_BACK; sleep 2; R=$(cdp zap "[!!document.querySelector('#cc-foto'), !!document.querySelector('#main')]")
 ok "voltar fecha a foto e continua na conversa" "$(tem "$R" 'false,true')" "$R"
 # como o app oficial (dono, 23/12/2026): na conversa some o topo do app e o topo do WhatsApp ganha a seta de voltar

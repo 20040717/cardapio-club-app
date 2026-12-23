@@ -9,6 +9,7 @@ function entrada() { el('<div data-ref="x"><canvas aria-label="Scan this QR code
 function lista() { el('<div id=app style="display:flex;min-width:900px;height:100vh;position:relative"><header id=trilho style="width:64px;flex:none">icones</header><div style="width:30%;min-width:300px"><div id="side">busca</div><div id="pane-side"><div id=linha1 style="display:flex;align-items:center;height:72px"><img id=avlista src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2796%27 height=%2796%27%3E%3Crect width=%2796%27 height=%2796%27 fill=%27%2339c%27/%3E%3C/svg%3E" style="width:48px;height:48px;margin-left:12px;pointer-events:none"><span>Cliente 1 <img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2720%27 height=%2720%27/%3E" style="width:20px;height:20px"></span></div></div></div><div id=divisa style="position:absolute;left:340px;top:0;width:2px;height:100%;background:#888"></div><div id=camada style="position:absolute;left:64px;top:0;width:160px;height:100%;border-left:1px solid #888;pointer-events:none;z-index:5"></div><div style="flex:1;display:flex"><div id=conv style="flex:1;display:flex"></div></div></div>'); }
 document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('#linha1')) window.abriuLinha = (window.abriuLinha || 0) + 1; });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#linha1')) window.abriuLinha = (window.abriuLinha || 0) + 1; });
+let altAntes = innerHeight; window.addEventListener('resize', () => { const desceu = innerHeight < altAntes - 50; altAntes = innerHeight; const pe = document.getElementById('painel-emoji'); if (desceu && pe && pe.style.display !== 'none') { pe.style.display = 'none'; window.fechouNoResize = (window.fechouNoResize || 0) + 1; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && window.conv) conv.innerHTML = ''; });
 function conversa(tel, txt) { setTimeout(() => {
   if (/0000$/.test(tel)) { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = 'The phone number isn\u2019t on WhatsApp.<button>OK</button>'; document.body.append(d); d.lastChild.onclick = () => d.remove(); return; }
@@ -20,12 +21,16 @@ function conversa(tel, txt) { setTimeout(() => {
           + (rabo ? '<span data-icon="tail-' + (sai ? 'out' : 'in') + '"><svg width=8 height=13><path d="M0 0h8v13z"/></svg></span>' : '')
           + '<div ' + (i ? '' : 'id=balao ') + 'class="' + (sai ? '_b1' : '_b3') + ' _b2" style="min-height:40px;overflow:hidden;background:' + (sai ? '#134d37' : '#242625') + ';border-radius:7.5px">'
           + (i ? '<span class="selectable-text">Mensagem ' + i + '</span>' : '<div style="width:330px;height:180px">vídeo</div>') + '</div></div></div>'; }).join('') + '</div>'
-    + '<footer><div id=caixa style="background:#242625"><div contenteditable="true"></div></div><button aria-label="Send">&gt;</button></footer></div>';
+    + '<footer><div id=caixa style="background:#242625"><div contenteditable="true" style="min-height:32px;min-width:180px"></div></div><button aria-label="Send">&gt;</button>'
+    + '<button id=emoji aria-label="Emojis" style="width:44px;height:36px"><svg width=20 height=20><title>smiley</title></svg></button>'
+    + '<div id=painel-emoji style="display:none;height:160px">emojis <span data-emoji="x" id=um-emoji style="display:inline-block;width:40px;height:40px">:)</span></div></footer></div>';
   const c = conv.querySelector('[contenteditable]'); c.innerText = txt; c.focus();      /* o de verdade põe o cursor na caixa ao abrir */
+  /* emoji como o de verdade: abre o painel e põe o cursor na caixa; mudança de tamanho da tela (teclado) fecha o painel */
+  const pe = conv.querySelector('#painel-emoji'); conv.querySelector('#emoji').onclick = () => { pe.style.display = pe.style.display === 'none' ? 'block' : 'none'; c.focus(); };
   setTimeout(() => { if (c.isConnected) c.focus(); }, 2800);                                /* e de novo quando as mensagens terminam de carregar */
   /* 23/12/2026: o de verdade devolve o cursor quando alguém tira (a briga travou o celular do dono): conta os focos */
   window.focos = 0; c.addEventListener('focus', () => window.focos++); c.addEventListener('blur', () => setTimeout(() => { if (c.isConnected && window.focos < 500) c.focus(); }, 0));
-  conv.querySelector('footer button').onclick = () => { G.enviados = JSON.stringify([...enviados(), [tel, c.innerText]]); setTimeout(() => { c.textContent = ''; }, 150); }; }, 400); }
+  conv.querySelector('footer button[aria-label="Send"]').onclick = () => { G.enviados = JSON.stringify([...enviados(), [tel, c.innerText]]); setTimeout(() => { c.textContent = ''; }, 150); }; }, 400); }
 document.addEventListener('click', e => { const a = e.target.closest('a[href*="wa.me"]'); if (!a) return; e.preventDefault(); if (G.lento) return; const u = new URL(a.href); conversa(u.pathname.slice(1), u.searchParams.get('text')); });
 const q = new URLSearchParams(location.search);
 setTimeout(() => { if (!G.logado) return entrada();
