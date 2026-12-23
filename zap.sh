@@ -35,14 +35,17 @@ R=$(cdp zap "[document.querySelector('#trilho').offsetParent===null, document.qu
 ok "sem a barra de ícones nem as linhas por cima; sem zoom" "$(tem "$R" 'true,true,"rgba\(0, 0, 0, 0\)","width=device-width,initial-scale=1,maximum-scale=1"')" "$R"
 cdp zap "(conversa('5527999998888','oi'), 1)" >/dev/null; sleep 0.9
 R=$(cdp zap "[document.documentElement.className, !!document.getElementById('cc-voltar'), getComputedStyle(document.querySelector('._x9a')).paddingLeft, Math.round(document.querySelector('#main').getBoundingClientRect().width)<=innerWidth]")
-ok "a conversa entra pronta na hora (seta, margem, largura), sem esperar a volta do app" "$(tem "$R" 'cc-conversa",true,"14px",true')" "$R"; sleep 3; foto 2c-conversa
+ok "a conversa entra pronta na hora (seta, margem, largura), sem esperar a volta do app" "$(tem "$R" 'cc-conversa",true,"17px",true')" "$R"; sleep 3; foto 2c-conversa
 R=$(cdp zap "(()=>{const m=document.querySelector('#main').getBoundingClientRect(),s=document.querySelector('#side');return [document.documentElement.className, Math.round(m.width), s.offsetParent===null]})()")
 ok "conversa aberta: só a conversa, largura inteira" "$(tem "$R" 'cc-cel cc-conversa",3[45][0-9],true')" "$R"
 R=$(cdp zap "(()=>{const b=document.querySelector('#balao').getBoundingClientRect();return [b.left>=0&&b.right<=innerWidth, document.querySelector('#trilho').offsetParent===null, document.documentElement.scrollWidth]})()")
 ok "conversa: balão largo inteiro na tela, sem a barra de ícones (prints do dono 23/12)" "$(tem "$R" 'true,true,360')" "$R"
 R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),W=innerWidth;return [q('#video').offsetParent===null, q('#voz').offsetParent===null, q('#menu').getBoundingClientRect().right<=W, Math.round(q('#main').getBoundingClientRect().width)<=W, q('[role=tooltip]').offsetParent===null, getComputedStyle(q('._x9a')).paddingLeft, q('#pilula').offsetParent===null, q('#lupa').offsetParent===null, q('#menu').offsetParent!==null, Math.round(q('#nome').getBoundingClientRect().width)>50, getComputedStyle(q('.selectable-text')).fontSize]})()")
-ok "topo como o oficial (seta, foto, nome, ⋮; sem ligação, vídeo, etiqueta, lupa e dica); conversa da largura da tela; balões a 14 px da borda; texto maior" "$(tem "$R" 'true,true,true,true,true,"14px",true,true,true,true,"15.6px"')" "$R"
-R=$(cdp zap "getComputedStyle(document.querySelector('#balao')).borderTopLeftRadius"); ok "balões com o canto arredondado do app oficial" "$(tem "$R" '16px')" "$R"
+ok "topo como o oficial (seta, foto, nome, ⋮; sem ligação, vídeo, etiqueta, lupa e dica); conversa da largura da tela; balões a 17 px da borda; texto maior" "$(tem "$R" 'true,true,true,true,true,"17px",true,true,true,true,"15.6px"')" "$R"
+sleep 1; R=$(cdp zap "(()=>{const b=[...document.querySelectorAll('#painel [role=row] ._b2')].map(e=>getComputedStyle(e));return [b[0].borderTopRightRadius,b[0].borderTopLeftRadius,b[1].borderTopLeftRadius,b[2].borderTopRightRadius,b[1].backgroundColor]})()")
+ok "balões como o oficial: canto 16 px, reto no rabinho, recebido #1f272a" "$(tem "$R" '"0px","16px","0px","16px","rgb\(31, 39, 42\)"')" "$R"
+R=$(cdp zap "(()=>{const q=s=>document.querySelector(s),b=q('#balao').getBoundingClientRect();return [q('#balao').dataset.ccZ, b.right<=innerWidth, b.width<=innerWidth*0.82, getComputedStyle(q('#painel')).backgroundColor, getComputedStyle(q('#caixa')).backgroundColor]})()")
+ok "vídeo largo encolhe até 81% da tela; fundo #0b1014 e caixa #1f272a como o oficial" "$(tem "$R" '"[6-9][05]",true,true,"rgb\(11, 16, 20\)","rgb\(31, 39, 42\)"')" "$R"
 ok "nada clicado nem enviado pelos ajustes" "$(tem "$(cdp zap "localStorage.enviados||'[]'")" '^\[\]$|^"\[\]"$')" "$(cdp zap "localStorage.enviados||'[]'")"
 sleep 3; R=$(cdp zap "[document.querySelector('#main footer [contenteditable]').getAttribute('inputmode'), window.focos, document.querySelector('#main [contenteditable]').innerText]")
 ok "teclado não abre sozinho, nem depois de carregar, e sem briga pelo cursor (travou o celular do dono)" "$(tem "$R" '^\["none",[0-4],"oi"\]$')" "$R"
